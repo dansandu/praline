@@ -1,4 +1,7 @@
-from praline.common import ArtifactManifest, ArtifactPrefix, CompilerType, ExportedSymbols, Mode, Platform
+from praline.common import (
+    ArtifactManifest, ArtifactPrefix, CompilerType, ExportedSymbols, Mode, Platform,
+    get_project_building_macro,
+)
 from praline.common.project_structure import ProjectStructure
 from praline.common.compiling.compiler import (
     ICompilingStrategy, ICompilingStrategySupplier, IYieldDescriptor,
@@ -54,13 +57,15 @@ class ClangCompilingStrategy(ICompilingStrategy):
         else:
             raise CompilerInstantionException(f"Unrecognized exported symbols '{artifact_manifest.exported_symbols}'")
 
+        project_building_macro = get_project_building_macro(artifact_manifest.organization, artifact_manifest.artifact)
+        normalized_project_sources_root = self.project_structure.sources_root.replace('\\', '/')
+        normalized_project_root = self.project_structure.project_directory.replace('\\', '/')
+
         self.flags = [
-            f'-fvisibility={visibility}', '-fPIC', '-pthread', '-std=c++23',
-            '-Werror', '-Wall', '-Wextra',
-            '-DPRALINE_EXPORT=__attribute__((visibility("default")))',
-            '-DPRALINE_IMPORT=__attribute__((visibility("default")))',
-            f'-DPRALINE_SOURCES_ROOT="{self.project_structure.sources_root.replace('\\', '/')}"',
-            f'-DPRALINE_PROJECT_ROOT="{self.project_structure.project_directory.replace('\\', '/')}"',
+            f'-fvisibility={visibility}', '-fPIC', '-pthread', '-std=c++23', '-Werror', '-Wall', '-Wextra',
+            f'-D{project_building_macro}',
+            f'-DPRALINE_SOURCES_ROOT="{normalized_project_sources_root}"',
+            f'-DPRALINE_PROJECT_ROOT="{normalized_project_root}"',
         ]
 
         if artifact_manifest.mode == Mode.debug:

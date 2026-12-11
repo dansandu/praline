@@ -173,11 +173,6 @@ def unpack(file_system: FileSystem, package_path: str, extraction_path: str) -> 
                 if member.name != manifest_file_name and not valid:
                     raise InvalidPackageContentsError(f"Unrecognized file '{member.name}' in package")
 
-    for header in contents['headers']:
-        with file_system.open_file(header, 'rb') as f:
-            text = f.read().decode()
-        with file_system.open_file(header, 'wb') as f:
-            f.write(text.replace('PRALINE_EXPORT', 'PRALINE_IMPORT').encode())
     return contents
 
 

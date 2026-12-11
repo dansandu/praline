@@ -1,4 +1,7 @@
-from praline.common import Architecture, ArtifactManifest, ArtifactPrefix, ExportedSymbols, Mode, Platform
+from praline.common import (
+    Architecture, ArtifactManifest, ArtifactPrefix, ExportedSymbols, Mode, Platform,
+    get_project_building_macro, get_project_export_macro
+)
 from praline.common.project_structure import ProjectStructure
 from praline.common.compiling.compiler import ICompilingStrategy, IYieldDescriptor
 from praline.common.exception import (
@@ -80,14 +83,17 @@ class BaseMsvcCompilingStrategy(ICompilingStrategy):
         self.environment_file  = get_environment_file(environment_directory, artifact_manifest.architecture)
         self.machine           = get_msvc_machine(artifact_manifest.architecture)
 
+        project_building_macro = get_project_building_macro(artifact_manifest.organization, artifact_manifest.artifact)
+        normalized_project_sources_root = self.project_structure.sources_root.replace('\\', '/')
+        normalized_project_root = self.project_structure.project_directory.replace('\\', '/')
+
         self.compiler_flags  = [
             '/analyze-', '/permissive-', '/GS', '/Gd', '/FC', '/sdl', '/fp:precise',
             '/EHsc', '/diagnostics:caret', '/errorReport:none', '/std:c++23preview', '/nologo', '/WX',
             '/W3', '/Zc:wchar_t', '/Zc:inline', '/Zc:forScope', '/Oy-', '/wd4251', '/D_CONSOLE',
-            '/D_UNICODE', '/DUNICODE', '/DPRALINE_EXPORT=__declspec(dllexport)',
-            '/DPRALINE_IMPORT=__declspec(dllimport)',
-            f'/DPRALINE_SOURCES_ROOT="{self.project_structure.sources_root.replace('\\', '/')}"',
-            f'/DPRALINE_PROJECT_ROOT="{self.project_structure.project_directory.replace('\\', '/')}"',
+            '/D_UNICODE', '/DUNICODE', f'/D{project_building_macro}',
+            f'/DPRALINE_SOURCES_ROOT="{normalized_project_sources_root}"',
+            f'/DPRALINE_PROJECT_ROOT="{normalized_project_root}"',
         ]
 
         self.linker_flags = [
@@ -250,5 +256,9 @@ class BaseMsvcCompilingStrategy(ICompilingStrategy):
             self.file_system.remove_file(export_file)
 
         if not self.file_system.exists(library_interface):
-            logger.warn(f"No library interface file '{library_interface}' was created because there are no symbols to "
-                        "export -- use PRALINE_EXPORT to export symbols")
+            project_export_macro = get_project_export_macro(
+                self.artifact_manifest.organization, self.artifact_manifest.artifact
+            )
+
+            logger.warn(f"No library interface file '{library_interface}' was created because there are no symbols "
+                        f"to export -- use {project_export_macro} to export symbols")
