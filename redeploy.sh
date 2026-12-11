@@ -1,25 +1,50 @@
 SCRIPT_DIRECTORY=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd)
 
-if [[ $# -eq 0 ]] then
+ORGANIZATION="dansandu"
+
+if [[ $# -lt 1 ]]; then
+    echo "Usage: $0 <version> [mode]"
+    exit 1
+fi
+
+VERSION="$1"
+
+if [[ $# -lt 2 ]]; then
     SCRIPT_BUILD_MODE="debug"
 else
-    SCRIPT_BUILD_MODE="$1"
+    SCRIPT_BUILD_MODE="$2"
 fi
 
 echo "Removing existing packages"
 
-cd "$SCRIPT_DIRECTORY/.repository/packages"
-
-rm -f *.tar.gz
-
-cd "$SCRIPT_DIRECTORY/.."
+rm -f "$SCRIPT_DIRECTORY/.repository/packages/"*.tar.gz
 
 build_project()
 {
-    echo "Building $1"
-    cd $1 && praline.py clean && praline.py --mode="$SCRIPT_BUILD_MODE" deploy && praline.py clean && cd ..
-    return $?
+    local project="$1"
+    local url="https://github.com/$ORGANIZATION/$project/archive/refs/tags/$VERSION.tar.gz"
+    local temporary_directory
+    local status
+
+    echo "Building $project $VERSION"
+
+    temporary_directory=$(mktemp -d) || return 1
+
+    curl --fail --silent --show-error --location "$url" |
+        tar --extract --gzip --strip-components=1 --directory="$temporary_directory" &&
+        (cd "$temporary_directory" && praline.py clean && praline.py --mode="$SCRIPT_BUILD_MODE" deploy)
+    status=$?
+
+    rm -rf "$temporary_directory"
+
+    if [[ $status -ne 0 ]]; then
+        echo "Failed to build $project $VERSION"
+    fi
+
+    return $status
 }
+
+set -o pipefail
 
 build_project journey &&
     build_project service_runner &&
