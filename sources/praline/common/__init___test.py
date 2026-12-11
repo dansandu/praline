@@ -1,4 +1,7 @@
-from praline.common import ArtifactVersion, DependencyVersion, PackageVersion
+from praline.common import (
+    ArtifactVersion, DependencyVersion, PackageVersion, get_project_building_macro,
+    get_project_export_macro, get_library_export_header
+)
 
 from datetime import datetime, timezone
 from unittest import TestCase
@@ -363,3 +366,22 @@ class PralineCommonTest(TestCase):
         sorted_versions = sorted(versions)
 
         self.assertEqual(sorted_versions, expected_sorted_versions)
+
+    def test_library_export_macros(self):
+        self.assertEqual(get_project_building_macro('hermes', 'sky'), 'HERMES_SKY_BUILDING')
+
+        self.assertEqual(get_project_export_macro('conference', 'sound'), 'CONFERENCE_SOUND_EXPORT')
+
+        library_export_header_contents = """#pragma once
+#if defined(_WIN32)
+#if defined(INVISIBLE_POSTER_BUILDING)
+#define INVISIBLE_POSTER_EXPORT __declspec(dllexport)
+#else
+#define INVISIBLE_POSTER_EXPORT __declspec(dllimport)
+#endif
+#else
+#define INVISIBLE_POSTER_EXPORT __attribute__((visibility("default")))
+#endif
+"""
+
+        self.assertEqual(get_library_export_header('invisible', 'poster'), library_export_header_contents)

@@ -64,8 +64,9 @@ def get_program_arguments(stages: Dict[str, Stage]) -> Dict[str, Any]:
                 'dest'   : 'exported_symbols',
                 'type'   : ExportedSymbols,
                 'choices': list(ExportedSymbols),
-                'help'   : "If set to explicit only symbols marked by the PRALINE_EXPORT macro will be exported " +
-                    "otherwise all symbols are exported. Overrides Pralinefile exported_symbols."
+                'help'   : "If set to explicit then only symbols marked with the <ORGANIZATION>_<ARTIFACT>_EXPORT " +
+                    "macro from library_export.hpp are exported, otherwise all symbols are exported. Overrides " +
+                    "Pralinefile exported_symbols."
             },
             {
                 'name'  : '--main-service-executable-to-run',

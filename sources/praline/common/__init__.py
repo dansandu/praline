@@ -308,3 +308,27 @@ T = TypeVar('T')
 
 def get_duplicates(array: List[T], predicate: Callable[[T, T], bool]) -> List[Tuple[int, int]]:
     return [(i, j) for i in range(len(array)) for j in range(i + 1, len(array)) if predicate(array[i], array[j])]
+
+
+def get_project_building_macro(organization: str, artifact: str) -> str:
+    return f"{organization.upper()}_{artifact.upper()}_BUILDING"
+
+
+def get_project_export_macro(organization: str, artifact: str) -> str:
+    return f"{organization.upper()}_{artifact.upper()}_EXPORT"
+
+
+def get_library_export_header(organization: str, artifact: str) -> str:
+    project_building_macro = get_project_building_macro(organization, artifact)
+    project_export_macro = get_project_export_macro(organization, artifact)
+    return f"""#pragma once
+#if defined(_WIN32)
+#if defined({project_building_macro})
+#define {project_export_macro} __declspec(dllexport)
+#else
+#define {project_export_macro} __declspec(dllimport)
+#endif
+#else
+#define {project_export_macro} __attribute__((visibility("default")))
+#endif
+"""

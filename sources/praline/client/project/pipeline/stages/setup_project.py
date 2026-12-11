@@ -1,4 +1,5 @@
 from praline.client.project.pipeline.stages import StageArguments, stage
+from praline.common import get_library_export_header
 from praline.common.exception import IllformedProjectException
 from praline.common.file_system import FileSystem, join
 
@@ -30,5 +31,10 @@ def setup_project(arguments: StageArguments):
     
     check_unique(file_system, project_structure.test_resources_root, organization, artifact)
     check_unique(file_system, project_structure.test_sources_root, organization, artifact)
+
+    library_export_header_file = join(project_structure.main_sources_domain_root, 'library_export.hpp')
+    library_export_header_contents = get_library_export_header(organization, artifact)
+
+    file_system.create_file_if_missing(library_export_header_file, library_export_header_contents)
 
     resources['project_directories'] = True
