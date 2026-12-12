@@ -1,3 +1,5 @@
+#!/usr/bin/env bash
+
 SCRIPT_DIRECTORY=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd)
 
 ORGANIZATION="dansandu"
@@ -15,16 +17,16 @@ else
     SCRIPT_BUILD_MODE="$2"
 fi
 
-echo "Removing existing packages"
-
-rm -f "$SCRIPT_DIRECTORY/.repository/packages/"*.tar.gz
-
 build_project()
 {
     local project="$1"
     local url="https://github.com/$ORGANIZATION/$project/archive/refs/tags/$VERSION.tar.gz"
     local temporary_directory
     local status
+
+    echo "Removing existing $project $VERSION packages"
+
+    rm -f "$SCRIPT_DIRECTORY/.repository/packages/$ORGANIZATION-$project-"*"-$VERSION.tar.gz"
 
     echo "Building $project $VERSION"
 
