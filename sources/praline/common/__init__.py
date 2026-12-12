@@ -113,13 +113,6 @@ artifact_version_pattern = re.compile(
 )
 
 
-dependency_version_pattern = re.compile(
-    fr"(?P<major>{number_regex})\."
-    fr"(?P<minor_wildcard>\+)?(?P<minor>{number_regex})\."
-    fr"(?P<patch_wildcard>\+)?(?P<patch>{number_regex})(?P<snapshot>.SNAPSHOT)?"
-)
-
-
 package_version_pattern = re.compile(
     fr"(?P<major>{number_regex})\."
     fr"(?P<minor>{number_regex})\."
@@ -205,46 +198,23 @@ class PackageVersion(ArtifactVersion):
         return a < b
 
 
-@dataclass(frozen=True, init=False)
+@dataclass(frozen=True)
 class DependencyVersion(ArtifactVersion):
-    minor_wildcard: bool
-    patch_wildcard: bool
-
     @classmethod
     def from_string(cls, string: str):
-        match = dependency_version_pattern.fullmatch(string)
+        match = artifact_version_pattern.fullmatch(string)
         if not match:
             raise ValueError(f"Could not match dependency version against '{string}'")
         return DependencyVersion(int(match['major']), 
                                  int(match['minor']), 
-                                 match['minor_wildcard'] != None,
                                  int(match['patch']), 
-                                 match['patch_wildcard'] != None, 
                                  match['snapshot'] != None)
-
-    def __init__(self, 
-                 major: int, 
-                 minor: int, 
-                 minor_wildcard: bool, 
-                 patch: int, 
-                 patch_wildcard: bool, 
-                 snapshot: bool):
-        super().__init__(major, minor, patch, snapshot)
-        object.__setattr__(self, 'minor_wildcard', minor_wildcard)
-        object.__setattr__(self, 'patch_wildcard', minor_wildcard or patch_wildcard)
-
-    def __str__(self) -> str:
-        minor = f"{'+' if self.minor_wildcard else ''}{self.minor}"
-        patch = f"{'+' if self.patch_wildcard else ''}{self.patch}"
-        snapshot = '.SNAPSHOT' if self.snapshot else ''
-        return f"{self.major}.{minor}.{patch}{snapshot}"
 
     def matches(self, other: PackageVersion):
         return (
-             self.major == other.major and
-            (self.minor == other.minor or (self.minor_wildcard and self.minor <= other.minor)) and
-            (self.patch == other.patch or (self.minor_wildcard and self.minor <  other.minor) 
-                                       or (self.patch_wildcard and self.patch <= other.patch)) and
+            self.major == other.major and
+            self.minor == other.minor and
+            self.patch == other.patch and
             (self.snapshot or not other.snapshot)
         )
 
