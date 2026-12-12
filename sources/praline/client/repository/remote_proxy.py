@@ -1,10 +1,15 @@
 from praline.common import ArtifactManifest
+from praline.common.exception import RemoteRepositoryException
 from praline.common.file_system import basename, FileSystem
 from typing import Dict
 
 import pickle
 import requests
 import base64
+
+
+def raise_remote_repository_exception(response: requests.Response) -> None:
+    raise RemoteRepositoryException(f"request failed with status code {response.status_code}: {response.text.strip()}")
 
 
 class RemoteProxy:
@@ -21,7 +26,7 @@ class RemoteProxy:
             with self.file_system.open_file(package_path, 'wb') as package:
                 self.file_system.copyfileobj(response.raw, package)
         else:
-            raise RuntimeError(f"Request failed with status code {response.status_code}: {response.text}")
+            raise_remote_repository_exception(response)
 
     def push_package(self, package_path: str) -> None:
         package = basename(package_path)
@@ -29,12 +34,12 @@ class RemoteProxy:
         with self.file_system.open_file(package_path, 'rb') as f:
             response = requests.put(f'{self.remote_repository}/package/{package}', data=f, headers=headers)
         if response.status_code != 201:
-            raise RuntimeError(f"Request failed with status code {response.status_code}: {response.text}")
+            raise_remote_repository_exception(response)
 
     def solve_dependencies(self, artifact_manifest: ArtifactManifest) -> Dict[str, str]:
         blob = base64.b32encode(pickle.dumps(artifact_manifest)).decode()
         payload = { 'artifact_manifest': blob }
         response = requests.get(f'{self.remote_repository}/solve-dependencies', json=payload)
         if response.status_code != 200:
-            raise RuntimeError(f"Request failed with status code {response.status_code}: {response.text}")
+            raise_remote_repository_exception(response)
         return response.json()

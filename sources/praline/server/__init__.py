@@ -13,8 +13,9 @@ from flask import Flask, send_from_directory, request, Response, jsonify
 from praline.common import ArtifactManifest
 from praline.common.file_system import FileSystem, join
 from praline.common.hashing import hash_archive
-from praline.common.package import get_package_dependencies_recursively
+from praline.common.package import PackageError, get_package_dependencies_recursively
 from typing import Dict
+from werkzeug.exceptions import HTTPException
 
 import pickle
 import base64
@@ -27,32 +28,52 @@ server = Flask(__name__, root_path=file_system.get_working_directory())
 repository_path = join(configuration['repository'], 'packages')
 
 
+def text_response(message: str, status: int) -> Response:
+    return Response(message, status=status, mimetype='text/plain')
+
+
+@server.errorhandler(PackageError)
+def handle_package_error(exception: PackageError) -> Response:
+    server.logger.warning(f"{type(exception).__name__}: {exception}")
+    return text_response(str(exception), 400)
+
+
+@server.errorhandler(HTTPException)
+def handle_http_exception(exception: HTTPException) -> Response:
+    return text_response(exception.description, exception.code)
+
+
+@server.errorhandler(Exception)
+def handle_unexpected_exception(exception: Exception) -> Response:
+    server.logger.exception("Unexpected error while handling the request")
+    return text_response("internal server error -- check the server logs for details", 500)
+
+
 @server.route('/package/<package>', methods=['GET', 'PUT'])
 def package(package) -> Response:
     file_system.create_directory_if_missing(repository_path)
     if request.method == 'GET':
+        if not file_system.exists(join(repository_path, package)):
+            return text_response(f"package '{package}' was not found", 404)
         return send_from_directory(repository_path, package, as_attachment=True)
     elif request.method == 'PUT':
         package_path = join(repository_path, package)
         if file_system.exists(package_path):
             message = f"package '{package}' already exists -- use snapshots or increment the version and try again"
-            return Response(message, status=409, mimetype='text/plain')
+            return text_response(message, 409)
         with open(package_path, 'wb') as f:
             f.write(request.stream.read())
-        return Response(f"succesfully created package '{package}'", status=201, mimetype='text/plain')
+        return text_response(f"successfully created package '{package}'", 201)
 
 
 @server.route('/solve-dependencies', methods=['GET'])
 def solve_dependencies() -> Dict[str, str]:
     file_system.create_directory_if_missing(repository_path)
     payload = request.get_json()
-    try:
-        artifact_manifest = pickle.loads(base64.b32decode(payload['artifact_manifest'].encode()))
-        if not isinstance(artifact_manifest, ArtifactManifest):
-            return Response("invalid package manifest", status=400, mimetype='text/plain')
-        
-        dependencies = get_package_dependencies_recursively(file_system, artifact_manifest, repository_path)
-        dependencies_with_hashes = {d: hash_archive(file_system, join(repository_path, d)) for d in dependencies}
-        return jsonify(dependencies_with_hashes)
-    except RuntimeError as exception:
-        return Response(str(exception), status=400, mimetype='text/plain')
+    artifact_manifest = pickle.loads(base64.b32decode(payload['artifact_manifest'].encode()))
+    if not isinstance(artifact_manifest, ArtifactManifest):
+        return text_response("invalid package manifest", 400)
+
+    dependencies = get_package_dependencies_recursively(file_system, artifact_manifest, repository_path)
+    dependencies_with_hashes = {d: hash_archive(file_system, join(repository_path, d)) for d in dependencies}
+    return jsonify(dependencies_with_hashes)

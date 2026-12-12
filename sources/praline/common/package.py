@@ -18,27 +18,31 @@ from typing import Dict, List, Tuple
 logger = logging.getLogger(__name__)
 
 
-class InvalidPackageContentsError(Exception):
+class PackageError(Exception):
     pass
 
 
-class InvalidPackageNameError(Exception):
+class InvalidPackageContentsError(PackageError):
     pass
 
 
-class UnsatisfiableArtifactDependenciesError(Exception):
+class InvalidPackageNameError(PackageError):
     pass
 
 
-class UnsatisfiableArtifactDependencyError(Exception):
+class UnsatisfiableArtifactDependenciesError(PackageError):
     pass
 
 
-class ArtifactCyclicDependenciesError(Exception):
+class UnsatisfiableArtifactDependencyError(PackageError):
     pass
 
 
-class InvalidManifestFileError(Exception):
+class ArtifactCyclicDependenciesError(PackageError):
+    pass
+
+
+class InvalidManifestFileError(PackageError):
     pass
 
 

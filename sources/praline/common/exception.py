@@ -48,6 +48,10 @@ class PullDependenciesNoConnectionException(DirectUserMessageException):
     pass
 
 
+class RemoteRepositoryException(DirectUserMessageException):
+    pass
+
+
 class ProcessExecutionException(Exception):
     def __init__(self, status: int, stdout: bytes, stderror: bytes):
         self.status = status
