@@ -67,5 +67,7 @@ def generate_main_farseer_cpp_sources(arguments: StageArguments):
             [service_executable, service_library, service_name,
              '--protocol', farseer_source,
              '--cpp-header', farseer_cpp_header,
-             '--cpp-source', farseer_cpp_source],
+             '--cpp-source', farseer_cpp_source,
+             '--organization', artifact_manifest.organization,
+             '--artifact', artifact_manifest.artifact],
             add_to_library_path=[project_structure.external_libraries_root])
