@@ -4,7 +4,7 @@ from unittest import TestCase
 
 
 class VersionValidatorTest(TestCase):
-    def test_valid_version_with_minor_wildcard(self):
+    def test_valid_version(self):
         pralinefile = {
             'organization': 'candyco',
             'artifact': 'chocolaterie',
@@ -13,30 +13,19 @@ class VersionValidatorTest(TestCase):
                 {
                     'organization': 'candyco',
                     'artifact': 'chocolate',
-                    'version': '2.+2.+0'
-                }
-            ]
-        }
-
-        validate_version(pralinefile)
-
-    def test_valid_version_with_patch_wildcard(self):
-        pralinefile = {
-            'organization': 'candyco',
-            'artifact': 'chocolaterie',
-            'version': '1.1000.2919',
-            'dependencies': [
+                    'version': '2.2.0'
+                },
                 {
                     'organization': 'candyco',
-                    'artifact': 'chocolate',
-                    'version': '1.1.+0.SNAPSHOT'
+                    'artifact': 'caramel',
+                    'version': '1.1.0.SNAPSHOT'
                 }
             ]
         }
-        
+
         validate_version(pralinefile)
 
-    def test_valid_version_with_minor_wildcard(self):
+    def test_invalid_dependency_version_with_minor_wildcard(self):
         pralinefile = {
             'organization': 'candyco',
             'artifact': 'chocolaterie',
@@ -49,8 +38,24 @@ class VersionValidatorTest(TestCase):
                 }
             ]
         }
-        
-        validate_version(pralinefile)
+
+        self.assertRaises(PralinefileValidationException, validate_version, pralinefile)
+
+    def test_invalid_dependency_version_with_patch_wildcard(self):
+        pralinefile = {
+            'organization': 'candyco',
+            'artifact': 'chocolaterie',
+            'version': '1.1000.2919',
+            'dependencies': [
+                {
+                    'organization': 'candyco',
+                    'artifact': 'chocolate',
+                    'version': '1.1.+0'
+                }
+            ]
+        }
+
+        self.assertRaises(PralinefileValidationException, validate_version, pralinefile)
 
     def test_invalid_version_with_major_wildcard(self):
         pralinefile = {

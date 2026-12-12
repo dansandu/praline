@@ -19,7 +19,7 @@ class PralinefileTest(TestCase):
                     dependencies:
                     - organization: dansandu
                       artifact: service_runner
-                      version: 3.+5.+5
+                      version: 3.5.5
                     """
             }
         )
@@ -49,7 +49,7 @@ class PralinefileTest(TestCase):
                     'organization': 'dansandu',
                     'artifact': 'service_runner',
                     'scope': DependencyScope.main,
-                    'version': DependencyVersion.from_string('3.+5.+5')
+                    'version': DependencyVersion.from_string('3.5.5')
                 }
             ]
         }
@@ -84,7 +84,7 @@ class PralinefileTest(TestCase):
                     - organization: org
                       artifact: art
                       scope: test
-                      version: 3.+5.+5.SNAPSHOT
+                      version: 3.5.5.SNAPSHOT
                     """
             }
         )
@@ -114,7 +114,7 @@ class PralinefileTest(TestCase):
                     'organization': 'org',
                     'artifact': 'art',
                     'scope': DependencyScope.test,
-                    'version': DependencyVersion.from_string('3.+5.+5.SNAPSHOT')
+                    'version': DependencyVersion.from_string('3.5.5.SNAPSHOT')
                 }
             ]
         }

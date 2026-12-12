@@ -114,7 +114,7 @@ class PackageTest(TestCase):
         self.assertEqual(version, '12.4.0.SNAPSHOT20210125115010123')
 
     def test_get_matching_packages(self):
-        dependency = 'org-art-x64-linux-gcc-debug-12.+4.+0.SNAPSHOT.tar.gz'
+        dependency = 'org-art-x64-linux-gcc-debug-12.4.0.SNAPSHOT.tar.gz'
 
         candidates = [
             'org-art-x64-linux-gcc-debug-12.4.0.tar.gz',
@@ -130,11 +130,6 @@ class PackageTest(TestCase):
         ]
 
         expected_matching_packages = [
-            'org-art-x64-linux-gcc-debug-12.5.0.tar.gz',
-            'org-art-x64-linux-gcc-debug-12.5.0.SNAPSHOT20230120115015002.tar.gz',
-            'org-art-x64-linux-gcc-debug-12.5.0.SNAPSHOT20230120115015001.tar.gz',
-            'org-art-x64-linux-gcc-debug-12.4.1.tar.gz',
-            'org-art-x64-linux-gcc-debug-12.4.1.SNAPSHOT20230120115015003.tar.gz',
             'org-art-x64-linux-gcc-debug-12.4.0.tar.gz',
             'org-art-x64-linux-gcc-debug-12.4.0.SNAPSHOT20230120115015006.tar.gz',
         ]

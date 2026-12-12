@@ -1,4 +1,4 @@
-from praline.common import artifact_version_pattern, dependency_version_pattern, ArtifactVersion, DependencyVersion
+from praline.common import artifact_version_pattern, ArtifactVersion, DependencyVersion
 from praline.common.exception import PralinefileValidationException
 from praline.common.pralinefile.validation.validator import validator
 from typing import Any, Dict, Pattern
@@ -19,4 +19,4 @@ def validate_version_work(pralinefile: Dict[str, Any], pattern: Pattern[str], kl
 def validate_version(pralinefile: Dict[str, Any]):
     validate_version_work(pralinefile, artifact_version_pattern, ArtifactVersion)
     for dependency in pralinefile.get('dependencies', []):
-        validate_version_work(dependency, dependency_version_pattern, DependencyVersion)
+        validate_version_work(dependency, artifact_version_pattern, DependencyVersion)
