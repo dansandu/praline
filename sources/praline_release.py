@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 from praline.client.release import make_release
+from praline.common.configuration import read_configuration
 from praline.common.exception import ReleaseException
 from praline.common.file_system import FileSystem, directory_name, join
+from praline.common.logging_configuration import configure_logging
 
 from argparse import ArgumentParser
 import os.path
@@ -46,6 +48,7 @@ def get_build_command(file_system: FileSystem, praline_arguments: list):
 if __name__ == '__main__':
     try:
         arguments         = get_arguments()
+        configure_logging(read_configuration('praline-client.config'))
         file_system       = FileSystem()
         project_directory = file_system.get_working_directory()
 

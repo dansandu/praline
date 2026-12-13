@@ -5,6 +5,18 @@ from praline.common.file_system import FileSystem
 
 from typing import Any, Dict
 
+import os.path
+import yaml
+
+
+resources_directory = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'resources')
+
+
+def read_configuration(file_name: str) -> Dict[str, Any]:
+    """Reads the given configuration file (e.g. praline-client.config) from the resources directory."""
+    with open(os.path.join(resources_directory, file_name), 'r') as f:
+        return yaml.load(f.read(), Loader=yaml.SafeLoader)
+
 
 def get_compiler(
     file_system: FileSystem, 

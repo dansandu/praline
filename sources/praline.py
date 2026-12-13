@@ -1,35 +1,26 @@
 #!/usr/bin/env python3
-import logging
-import logging.config
-import os.path
-import yaml
-import traceback
-
-
-def read_configuration():
-    with open(f"{os.path.dirname(__file__)}/../resources/praline-client.config", 'r') as f:
-        configuration = yaml.load(f.read(), Loader=yaml.SafeLoader)
-        return configuration
-
-
-configuration = read_configuration()
-
-logging.config.dictConfig(configuration['logging'])
-
-
 from praline.client.project.pipeline.orchestration import invoke_stage
 from praline.client.project.pipeline.program_arguments import get_program_arguments
 from praline.client.project.pipeline.stages import get_stages
 from praline.client.repository.remote_proxy import RemoteProxy
+from praline.common.configuration import get_compiler, read_configuration
 from praline.common.exception import DirectUserMessageException
-from praline.common.pralinefile import read_pralinefile
 from praline.common.file_system import FileSystem, join
-from praline.common.configuration import get_compiler
+from praline.common.logging_configuration import configure_logging
+from praline.common.pralinefile import read_pralinefile
+
+import logging
+import traceback
 
 
-if __name__ == '__main__':
-    logger = logging.getLogger(__name__)
+logger = logging.getLogger(__name__)
+
+
+def main() -> int:
     try:
+        configuration = read_configuration('praline-client.config')
+        configure_logging(configuration)
+
         file_system       = FileSystem()
         stages            = get_stages()
         program_arguments = get_program_arguments(stages)
@@ -60,12 +51,15 @@ if __name__ == '__main__':
             stages
         )
 
-        exit(0)
+        return 0
 
     except DirectUserMessageException as exception:
         logger.error(f"{type(exception).__name__} {exception}")
-        exit(-1)
+        return -1
     except Exception:
         traceback.print_exc()
-        exit(-1)
- 
+        return -1
+
+
+if __name__ == '__main__':
+    exit(main())
