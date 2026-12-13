@@ -28,12 +28,16 @@ class RemoteProxy:
         else:
             raise_remote_repository_exception(response)
 
-    def push_package(self, package_path: str) -> None:
+    def push_package(self, package_path: str, overwrite: bool = False) -> None:
         package = basename(package_path)
         headers = {'Content-type': 'application/octet-stream', 'Slug': package}
+        parameters = {'overwrite': 'true'} if overwrite else {}
         with self.file_system.open_file(package_path, 'rb') as f:
-            response = requests.put(f'{self.remote_repository}/package/{package}', data=f, headers=headers)
-        if response.status_code != 201:
+            response = requests.put(f'{self.remote_repository}/package/{package}',
+                                    data=f,
+                                    headers=headers,
+                                    params=parameters)
+        if response.status_code not in (200, 201):
             raise_remote_repository_exception(response)
 
     def solve_dependencies(self, artifact_manifest: ArtifactManifest) -> Dict[str, str]:

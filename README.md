@@ -34,3 +34,15 @@ The first command adds the `praline.py` script to the path so you can easily inv
 praline_release.py --next-version=2.1.0.SNAPSHOT
 ```
 Run this script in the project directory on the `develop` branch. If the current version in the Pralinefile is `2.0.0.SNAPSHOT`, it creates the branch `version/2.0.0` with two commits that change only the Pralinefile. The first commit, `Set version to 2.0.0`, sets the release version and drops the `.SNAPSHOT` suffix from the dependency versions. It is tagged with `2.0.0`. The second commit, `Set version to 2.1.0.SNAPSHOT`, sets the next version and leaves the dependency versions unchanged. Before anything is committed, the project is packaged with the release version by running `praline.py package`; global praline arguments can be passed after `--` (e.g. `praline_release.py --next-version=2.1.0.SNAPSHOT -- --skip-formatting`). The working tree must have no uncommitted changes to tracked files, and the build must not change any file other than the Pralinefile. If any step fails, the branch and the tag are removed and `develop` is checked out again. Nothing is pushed.
+
+## Deploying artifacts
+
+```bash
+praline.py deploy --overwrite
+```
+The `deploy` stage packages the project and pushes the package to the remote repository. The server refuses to replace a package that already exists unless the `--overwrite` flag is used.
+
+```bash
+praline_deploy_artifacts.py 2.0.0 --artifacts journey service_runner --build-mode=release
+```
+The script downloads the `2.0.0` tag of each artifact from GitHub, then builds and deploys it with `praline.py --mode=release deploy --overwrite`. Artifacts are built in the given order, so each artifact must come after its dependencies. The build mode can be `debug` (the default) or `release`, and the GitHub organization can be changed with `--organization`. The script stops at the first artifact that fails.

@@ -58,11 +58,16 @@ def package(package) -> Response:
         return send_from_directory(repository_path, package, as_attachment=True)
     elif request.method == 'PUT':
         package_path = join(repository_path, package)
-        if file_system.exists(package_path):
-            message = f"package '{package}' already exists -- use snapshots or increment the version and try again"
+        overwrite    = request.args.get('overwrite', 'false').lower() == 'true'
+        exists       = file_system.exists(package_path)
+        if exists and not overwrite:
+            message = (f"package '{package}' already exists -- use snapshots, increment the version or deploy with "
+                       "--overwrite and try again")
             return text_response(message, 409)
         with open(package_path, 'wb') as f:
             f.write(request.stream.read())
+        if exists:
+            return text_response(f"successfully overwrote package '{package}'", 200)
         return text_response(f"successfully created package '{package}'", 201)
 
 
