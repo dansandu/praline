@@ -1,10 +1,8 @@
 from praline.common import Mode
 from praline.common.exception import PralinefileValidationException
-from praline.common.pralinefile.validation.validator import validator
 from typing import Any, Dict
 
 
-@validator
 def validate_mode(pralinefile: Dict[str, Any]):
     allowed_modes = [mode.value for mode in Mode]
     modes = pralinefile.get('modes', allowed_modes)

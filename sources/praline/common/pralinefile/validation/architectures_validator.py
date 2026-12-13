@@ -1,10 +1,8 @@
 from praline.common import Architecture
 from praline.common.exception import PralinefileValidationException
-from praline.common.pralinefile.validation.validator import validator
 from typing import Any, Dict
 
 
-@validator
 def validate_architecture(pralinefile: Dict[str, Any]):
     allowed_architectures = [architecture.value for architecture in Architecture]
     architectures = pralinefile.get('architectures', allowed_architectures)

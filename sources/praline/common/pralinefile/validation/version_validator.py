@@ -1,6 +1,5 @@
 from praline.common import artifact_version_pattern, ArtifactVersion, DependencyVersion
 from praline.common.exception import PralinefileValidationException
-from praline.common.pralinefile.validation.validator import validator
 from typing import Any, Dict, Pattern
 
 
@@ -15,7 +14,6 @@ def validate_version_work(pralinefile: Dict[str, Any], pattern: Pattern[str], kl
         raise PralinefileValidationException(f"Pralinefile version '{version}' is not valid")
     pralinefile['version'] = klass.from_string(version)
 
-@validator
 def validate_version(pralinefile: Dict[str, Any]):
     validate_version_work(pralinefile, artifact_version_pattern, ArtifactVersion)
     for dependency in pralinefile.get('dependencies', []):

@@ -1,10 +1,8 @@
 from praline.common import get_duplicates
 from praline.common.exception import PralinefileValidationException
-from praline.common.pralinefile.validation.validator import validator
 from typing import Any, Dict
 
 
-@validator
 def validate_unique_dependencies(pralinefile: Dict[str, Any]):
     dependencies = pralinefile.get('dependencies', [])
 

@@ -1,10 +1,8 @@
 from praline.common import ArtifactType
 from praline.common.exception import PralinefileValidationException
-from praline.common.pralinefile.validation.validator import validator
 from typing import Any, Dict
 
 
-@validator
 def validate_artifact_type(pralinefile: Dict[str, Any]):
     allowed_artifact_types = [a.value for a in ArtifactType]
     artifact_type = pralinefile.get('artifact_type', ArtifactType.library.value)

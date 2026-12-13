@@ -1,5 +1,5 @@
 from praline.common import organization_pattern
-from praline.common.pralinefile.validation.validator import PralinefileValidationException, validator
+from praline.common.exception import PralinefileValidationException
 from typing import Any, Dict
 
 
@@ -16,7 +16,6 @@ def validate_organization_work(pralinefile: Dict[str, Any]):
             "alphanumerics or underscores")
 
 
-@validator
 def validate_organization(pralinefile: Dict[str, Any]):
     validate_organization_work(pralinefile)
     for dependency in pralinefile.get('dependencies', []):
