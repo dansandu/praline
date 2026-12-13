@@ -1,11 +1,14 @@
 from praline.common import (Architecture, ArtifactManifest, ArtifactVersion, ArtifactType, ArtifactDependency, 
                             CompilerType, ExportedSymbols, Mode, DependencyScope, DependencyVersion, Platform)
-from praline.common.package import (InvalidManifestFileError, get_matching_packages, read_artifact_manifest, 
-                                    split_package_version, write_artifact_manifest, get_packages_from_directory,
-                                    get_package_dependencies_from_archive)
+from praline.common.package import (ArtifactCyclicDependenciesError, InvalidManifestFileError,
+                                    UnsatisfiableArtifactDependenciesError, UnsatisfiableArtifactDependencyError,
+                                    get_matching_package, read_artifact_manifest, split_package_version,
+                                    write_artifact_manifest, get_packages_from_directory,
+                                    get_package_dependencies_from_archive, get_package_dependencies_recursively)
 from praline.common.testing.file_system_mock import ArchiveMock, FileSystemMock
 
 import pickle
+from typing import Dict, List, Tuple
 from os.path import join
 from unittest import TestCase
 
@@ -113,30 +116,32 @@ class PackageTest(TestCase):
         self.assertEqual(identifier, 'org-art-x64-windows-msvc-release')
         self.assertEqual(version, '12.4.0.SNAPSHOT20210125115010123')
 
-    def test_get_matching_packages(self):
-        dependency = 'org-art-x64-linux-gcc-debug-12.4.0.SNAPSHOT.tar.gz'
-
+    def test_get_matching_package(self):
         candidates = [
-            'org-art-x64-linux-gcc-debug-12.4.0.tar.gz',
             'org-art-x64-linux-gcc-debug-12.4.0.SNAPSHOT20230120115015006.tar.gz',
+            'org-art-x64-linux-gcc-debug-12.4.0.tar.gz',
+            'org-art-x64-linux-gcc-debug-12.4.0.SNAPSHOT20230120115015007.tar.gz',
             'org-art-x64-linux-gcc-debug-12.4.1.SNAPSHOT20230120115015003.tar.gz',
             'org-art-x64-linux-gcc-debug-12.4.1.tar.gz',
             'or2-ar2-x64-linux-gcc-debug-12.4.0.SNAPSHOT20230120115015005.tar.gz',
             'or2-ar2-x64-linux-gcc-debug-12.4.0.tar.gz',
             'org-art-x64-linux-gcc-debug-12.5.0.SNAPSHOT20230120115015001.tar.gz',
+            'org-art-x64-linux-gcc-debug-12.5.0.SNAPSHOT20230120115015009.tar.gz',
             'org-art-x64-linux-gcc-debug-12.5.0.SNAPSHOT20230120115015002.tar.gz',
-            'org-art-x64-linux-gcc-debug-12.5.0.tar.gz',
             'org-art-x64-linux-gcc-debug-13.5.0.tar.gz',
         ]
 
-        expected_matching_packages = [
-            'org-art-x64-linux-gcc-debug-12.4.0.tar.gz',
-            'org-art-x64-linux-gcc-debug-12.4.0.SNAPSHOT20230120115015006.tar.gz',
-        ]
+        expectations = {
+            'org-art-x64-linux-gcc-debug-12.4.0.SNAPSHOT.tar.gz': 'org-art-x64-linux-gcc-debug-12.4.0.tar.gz',
+            'org-art-x64-linux-gcc-debug-12.4.0.tar.gz': 'org-art-x64-linux-gcc-debug-12.4.0.tar.gz',
+            'org-art-x64-linux-gcc-debug-12.5.0.SNAPSHOT.tar.gz':
+                'org-art-x64-linux-gcc-debug-12.5.0.SNAPSHOT20230120115015009.tar.gz',
+            'org-art-x64-linux-gcc-debug-12.5.0.tar.gz': None,
+            'org-art-x64-linux-gcc-debug-12.6.0.SNAPSHOT.tar.gz': None,
+        }
 
-        matching_packages = get_matching_packages(dependency, candidates)
-
-        self.assertEqual(matching_packages, expected_matching_packages)
+        for dependency, expected_package in expectations.items():
+            self.assertEqual(get_matching_package(dependency, candidates), expected_package, dependency)
 
     def test_get_packages_from_directory(self):
         file_system = FileSystemMock(
@@ -201,3 +206,93 @@ class PackageTest(TestCase):
         }
 
         self.assertCountEqual(package_dependencies, expected_package_dependencies)
+
+
+def create_manifest(artifact: str, version: str, dependencies: List[Tuple[str, str]]) -> ArtifactManifest:
+    return ArtifactManifest(
+        organization='org',
+        artifact=artifact,
+        version=ArtifactVersion.from_string(version),
+        mode=Mode.debug,
+        architecture=Architecture.x64,
+        platform=Platform.linux,
+        compiler=CompilerType.gcc,
+        exported_symbols=ExportedSymbols.explicit,
+        artifact_type=ArtifactType.library,
+        main_service=None,
+        test_service=None,
+        dependencies=[
+            ArtifactDependency(organization='org',
+                               artifact=dependency_artifact,
+                               version=DependencyVersion.from_string(dependency_version),
+                               scope=DependencyScope.main)
+            for dependency_artifact, dependency_version in dependencies
+        ]
+    )
+
+
+def create_repository(packages: Dict[str, ArtifactManifest]) -> FileSystemMock:
+    return FileSystemMock(
+        directories={'packages'},
+        files={
+            join('packages', f"org-{name}-x64-linux-gcc-debug-{version}.tar.gz"): ArchiveMock(
+                {'.manifest': pickle.dumps(manifest)})
+            for (name, version), manifest in packages.items()
+        }
+    )
+
+
+class PackageDependenciesTest(TestCase):
+    def test_shared_dependency_resolves_to_most_recent_package(self):
+        root = create_manifest('root', '1.0.0.SNAPSHOT', [('left', '1.0.0.SNAPSHOT'), ('right', '2.0.0')])
+
+        file_system = create_repository({
+            ('left', '1.0.0.SNAPSHOT20230120115015001'): create_manifest('left', '1.0.0.SNAPSHOT', [('leaf', '3.0.0.SNAPSHOT')]),
+            ('left', '1.0.0.SNAPSHOT20230120115015002'): create_manifest('left', '1.0.0.SNAPSHOT', [('leaf', '3.0.0.SNAPSHOT')]),
+            ('right', '2.0.0'): create_manifest('right', '2.0.0', [('leaf', '3.0.0')]),
+            ('right', '2.0.1'): create_manifest('right', '2.0.1', []),
+            ('leaf', '3.0.0.SNAPSHOT20230120115015003'): create_manifest('leaf', '3.0.0.SNAPSHOT', []),
+            ('leaf', '3.0.0'): create_manifest('leaf', '3.0.0', []),
+        })
+
+        dependencies = get_package_dependencies_recursively(file_system, root, 'packages')
+
+        self.assertCountEqual(dependencies, [
+            'org-left-x64-linux-gcc-debug-1.0.0.SNAPSHOT20230120115015002.tar.gz',
+            'org-right-x64-linux-gcc-debug-2.0.0.tar.gz',
+            'org-leaf-x64-linux-gcc-debug-3.0.0.tar.gz',
+        ])
+
+    def test_conflicting_versions(self):
+        root = create_manifest('root', '1.0.0.SNAPSHOT', [('left', '1.0.0'), ('right', '2.0.0')])
+
+        file_system = create_repository({
+            ('left', '1.0.0'): create_manifest('left', '1.0.0', [('leaf', '3.0.0')]),
+            ('right', '2.0.0'): create_manifest('right', '2.0.0', [('leaf', '3.1.0')]),
+            ('leaf', '3.0.0'): create_manifest('leaf', '3.0.0', []),
+            ('leaf', '3.1.0'): create_manifest('leaf', '3.1.0', []),
+        })
+
+        self.assertRaises(
+            UnsatisfiableArtifactDependenciesError, get_package_dependencies_recursively, file_system, root, 'packages')
+
+    def test_missing_package(self):
+        root = create_manifest('root', '1.0.0.SNAPSHOT', [('left', '1.0.0')])
+
+        file_system = create_repository({
+            ('left', '1.0.0.SNAPSHOT20230120115015001'): create_manifest('left', '1.0.0.SNAPSHOT', []),
+        })
+
+        self.assertRaises(
+            UnsatisfiableArtifactDependencyError, get_package_dependencies_recursively, file_system, root, 'packages')
+
+    def test_cyclic_dependencies(self):
+        root = create_manifest('root', '1.0.0.SNAPSHOT', [('left', '1.0.0')])
+
+        file_system = create_repository({
+            ('left', '1.0.0'): create_manifest('left', '1.0.0', [('right', '2.0.0')]),
+            ('right', '2.0.0'): create_manifest('right', '2.0.0', [('left', '1.0.0')]),
+        })
+
+        self.assertRaises(
+            ArtifactCyclicDependenciesError, get_package_dependencies_recursively, file_system, root, 'packages')
