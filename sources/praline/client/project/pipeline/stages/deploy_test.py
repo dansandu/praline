@@ -1,5 +1,5 @@
 from praline.client.project.pipeline.stages.deploy import deploy
-from praline.client.project.pipeline.stages import StageArguments
+from praline.client.project.pipeline.stage_definition import StageArguments
 from praline.common.testing.progress_bar_mock import ProgressBarSupplierMock
 
 from unittest import TestCase

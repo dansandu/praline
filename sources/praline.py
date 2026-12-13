@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 from praline.client.project.pipeline.orchestration import invoke_stage
 from praline.client.project.pipeline.program_arguments import get_program_arguments
-from praline.client.project.pipeline.stages import get_stages
+from praline.client.project.pipeline.stage_registry import get_stages
 from praline.client.repository.remote_proxy import RemoteProxy
 from praline.common.configuration import get_compiler, read_configuration
 from praline.common.exception import DirectUserMessageException

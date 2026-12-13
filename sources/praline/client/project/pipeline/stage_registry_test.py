@@ -1,9 +1,9 @@
-from praline.client.project.pipeline.stages import get_stages
+from praline.client.project.pipeline.stage_registry import get_stages
 
 from unittest import TestCase
 
 
-class StagesTest(TestCase):
+class StageRegistryTest(TestCase):
     def test_get_stages(self):
         expected_stages = {
             'clean', 

@@ -1,6 +1,6 @@
 from praline.client.project.pipeline.stage_resources import StageResources
 from praline.client.project.pipeline.stages.test import test
-from praline.client.project.pipeline.stages import StageArguments
+from praline.client.project.pipeline.stage_definition import StageArguments
 from praline.common import (Architecture, ArtifactManifest, ArtifactType, ArtifactVersion, 
                             CompilerType, ExportedSymbols, Mode, Platform, ArtifactDependency,
                             DependencyScope, ServiceConfiguration)

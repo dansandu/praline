@@ -1,4 +1,4 @@
-from praline.client.project.pipeline.stages import StageArguments, stage
+from praline.client.project.pipeline.stage_definition import StageArguments, stage
 
 
 @stage(

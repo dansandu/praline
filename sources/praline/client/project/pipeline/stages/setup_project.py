@@ -1,4 +1,4 @@
-from praline.client.project.pipeline.stages import StageArguments, stage
+from praline.client.project.pipeline.stage_definition import StageArguments, stage
 from praline.common import get_library_export_header
 from praline.common.exception import IllformedProjectException
 from praline.common.file_system import FileSystem, join

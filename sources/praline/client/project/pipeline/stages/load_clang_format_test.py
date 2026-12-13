@@ -1,5 +1,5 @@
 from praline.client.project.pipeline.stage_resources import DeclaredResourceNotSuppliedError, StageResources
-from praline.client.project.pipeline.stages import StageArguments
+from praline.client.project.pipeline.stage_definition import StageArguments
 from praline.client.project.pipeline.stages.load_clang_format import (
     clang_format_style_file_contents, load_clang_format,
 )

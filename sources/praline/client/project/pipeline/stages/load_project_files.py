@@ -1,4 +1,4 @@
-from praline.client.project.pipeline.stages import StageArguments, stage
+from praline.client.project.pipeline.stage_definition import StageArguments, stage
 from praline.common import (
     ArtifactType, executable_source_file_name, source_file_extension, farseer_file_extension,
     header_file_extension,
