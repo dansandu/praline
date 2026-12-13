@@ -1,10 +1,8 @@
 from praline.common import ExportedSymbols
 from praline.common.exception import PralinefileValidationException
-from praline.common.pralinefile.validation.validator import validator
 from typing import Any, Dict
 
 
-@validator
 def validate_exported_symbols(pralinefile: Dict[str, Any]):
     allowed_exported_symbols = [exported.value for exported in ExportedSymbols]
     exported_symbols = pralinefile.get('exported_symbols', ExportedSymbols.explicit.value)

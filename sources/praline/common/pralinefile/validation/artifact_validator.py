@@ -1,6 +1,5 @@
 from praline.common import artifact_pattern
 from praline.common.exception import PralinefileValidationException
-from praline.common.pralinefile.validation.validator import validator
 from typing import Any, Dict
 
 
@@ -17,7 +16,6 @@ def validate_artifact_work(pralinefile: Dict[str, Any]):
             "or underscores")
 
 
-@validator
 def validate_artifact(pralinefile: Dict[str, Any]):
     validate_artifact_work(pralinefile)
     for dependency in pralinefile.get('dependencies', []):

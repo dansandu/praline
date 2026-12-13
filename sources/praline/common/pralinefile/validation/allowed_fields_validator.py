@@ -1,5 +1,4 @@
 from praline.common.exception import PralinefileValidationException
-from praline.common.pralinefile.validation.validator import validator
 from typing import Any, Dict
 
 
@@ -27,7 +26,6 @@ allowed_dependency_fields = [
 ]
 
 
-@validator
 def validate_allowed_fields(pralinefile: Dict[str, Any]):
     for field in pralinefile:
         if field not in allowed_fields:

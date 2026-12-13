@@ -1,10 +1,8 @@
 from praline.common import DependencyScope
 from praline.common.exception import PralinefileValidationException
-from praline.common.pralinefile.validation.validator import validator
 from typing import Any, Dict
 
 
-@validator
 def validate_scope(pralinefile: Dict[str, Any]):
     allowed_scopes = [scope.value for scope in DependencyScope]
     for dependency in pralinefile.get('dependencies', []):

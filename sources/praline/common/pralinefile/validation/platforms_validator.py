@@ -1,10 +1,8 @@
 from praline.common import Platform
 from praline.common.exception import PralinefileValidationException
-from praline.common.pralinefile.validation.validator import validator
 from typing import Any, Dict
 
 
-@validator
 def validate_platforms(pralinefile: Dict[str, Any]):
     allowed_platforms = [platform.value for platform in Platform]
     platforms = pralinefile.get('platforms', allowed_platforms)

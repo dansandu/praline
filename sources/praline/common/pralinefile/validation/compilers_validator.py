@@ -1,10 +1,8 @@
 from praline.common import CompilerType
 from praline.common.exception import PralinefileValidationException
-from praline.common.pralinefile.validation.validator import validator
 from typing import Any, Dict
 
 
-@validator
 def validate_compilers(pralinefile: Dict[str, Any]):
     allowed_compilers = [compiler.value for compiler in CompilerType]
     compilers = pralinefile.get('compilers', allowed_compilers)
