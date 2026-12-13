@@ -1,10 +1,7 @@
 from praline.common import (
     ArtifactManifest, DependencyVersion, PackageVersion, package_extension, package_name_pattern
 )
-from praline.common.algorithm.general import cartesian_product
-from praline.common.algorithm.graph.instance_traversal import (
-    InstanceValidationResult, multiple_instance_depth_first_traversal
-)
+from praline.common.algorithm.graph.simple_traversal import depth_first_traversal
 from praline.common.compiling.compiler import get_compiling_strategy_supplier
 from praline.common.file_system import FileSystem, basename, common_path, join, normalized_path
 from praline.common.progress_bar import ProgressBarSupplier
@@ -12,7 +9,7 @@ from praline.common.progress_bar import ProgressBarSupplier
 
 import logging
 import pickle
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 
 logger = logging.getLogger(__name__)
@@ -68,18 +65,21 @@ def split_package_version(package_name: str) -> str:
     return package_name[:-len(package_extension)].rsplit('-', 1)
 
 
-def get_matching_packages(dependency: str, candidate_packages: List[str]) -> List[str]:
-    matching_versions = []
+def get_matching_package(dependency: str, candidate_packages: List[str]) -> Optional[str]:
+    """Returns the most recent package matching the dependency: the release if it exists, otherwise the latest
+    snapshot."""
     identifier, version = split_package_version(dependency)
     dependency_version = DependencyVersion.from_string(version)
+    matching_versions = []
     for candidate in candidate_packages:
         candidate_identifier, candidate_version = split_package_version(candidate)
         if identifier == candidate_identifier:
             package_version = PackageVersion.from_string(candidate_version)
             if dependency_version.matches(package_version):
                 matching_versions.append(package_version)
-    sorted_versions = sorted(matching_versions, reverse=True)
-    return [f"{identifier}-{version}{package_extension}" for version in sorted_versions]
+    if not matching_versions:
+        return None
+    return f"{identifier}-{max(matching_versions)}{package_extension}"
 
 
 def get_packages_from_directory(file_system: FileSystem, directory: str) -> List[str]:
@@ -100,46 +100,37 @@ def get_package_dependencies_recursively(file_system: FileSystem,
 
     candidate_packages = get_packages_from_directory(file_system, repository_path)
 
-    def no_version_conflicts(package, dependency_tree, path):
-        package_identifier, package_version = split_package_version(package)
-        for dependency in dependency_tree:
-            dependency_identifier, dependency_version = split_package_version(dependency)
-            if package_identifier == dependency_identifier and package_version != dependency_version:
-                return InstanceValidationResult.failure("")
-        return InstanceValidationResult.success()
-
-    def no_cyclic_depedencies(cycle: List[str]):
+    def on_cycle(cycle: List[str]):
         raise ArtifactCyclicDependenciesError(f"Artifact '{root_package}' has cyclic dependencies {cycle}")
 
-    def children_supplier(package):
+    def children_supplier(package: str) -> List[str]:
         if package == root_package:
             dependencies = root_dependencies
         else:
             dependencies = get_package_dependencies_from_archive(file_system, join(repository_path, package))
-        fixed_dependencies = []
+        children = []
         for dependency in dependencies:
-            matching_packages = get_matching_packages(dependency, candidate_packages)
-            if not matching_packages:
+            matching_package = get_matching_package(dependency, candidate_packages)
+            if not matching_package:
                 raise UnsatisfiableArtifactDependencyError(
                     f"Couldn't find any package matching '{dependency}' when solving dependencies for package '{package}'")
-            fixed_dependencies.append(matching_packages)
-        return cartesian_product(fixed_dependencies)
+            children.append(matching_package)
+        return children
 
-    instances = multiple_instance_depth_first_traversal(
-        start_node=root_package,
-        children_supplier=children_supplier,
-        instance_validator=no_version_conflicts,
-        on_cycle=no_cyclic_depedencies
-    )
+    tree = depth_first_traversal(root_package, children_supplier, on_cycle)
 
-    valid_trees = [instance.tree for instance in instances if instance.validation_result.valid]
+    packages_by_identifier = {}
+    for package in tree:
+        identifier, _ = split_package_version(package)
+        packages_by_identifier.setdefault(identifier, []).append(package)
 
-    if not valid_trees:
-        raise UnsatisfiableArtifactDependenciesError(f"Dependencies for package '{root_package}' cannot be satisfied")
+    conflicts = [packages for packages in packages_by_identifier.values() if len(packages) > 1]
+    if conflicts:
+        raise UnsatisfiableArtifactDependenciesError(
+            f"Dependencies for package '{root_package}' cannot be satisfied because of conflicting versions "
+            f"{', '.join(str(sorted(packages)) for packages in conflicts)}")
 
-    dependencies = [dependency for dependency in valid_trees[0]]
-    dependencies.remove(root_package)
-    return dependencies
+    return [package for package in tree if package != root_package]
 
 
 def pack(
