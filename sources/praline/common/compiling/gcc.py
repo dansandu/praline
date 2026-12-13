@@ -7,7 +7,7 @@ from praline.common.compiling.compiler import (
     ICompilingStrategy, ICompilingStrategySupplier, IYieldDescriptor
 )
 from praline.common.exception import (
-    CompilationException, CompilerInstantionException, LinkingException,
+    CompilationException, CompilerInstantiationException, LinkingException,
     PreprocessingException, ProcessExecutionException
 )
 from praline.common.file_system import basename, FileSystem
@@ -55,7 +55,8 @@ class GccCompilingStrategy(ICompilingStrategy):
         elif artifact_manifest.exported_symbols == ExportedSymbols.all:
             visibility = 'default'
         else:
-            raise CompilerInstantionException(f"Unrecognized exported symbols '{artifact_manifest.exported_symbols}'")
+            raise CompilerInstantiationException(
+                f"Unrecognized exported symbols '{artifact_manifest.exported_symbols}'")
 
         project_building_macro = get_project_building_macro(artifact_manifest.organization, artifact_manifest.artifact)
         normalized_project_sources_root = self.project_structure.sources_root.replace('\\', '/')
@@ -75,13 +76,13 @@ class GccCompilingStrategy(ICompilingStrategy):
         elif artifact_manifest.mode == Mode.release:
             self.flags.extend(['-O3', '-DNDEBUG'])
         else:
-            raise CompilerInstantionException(f"Unrecognized mode '{artifact_manifest.mode}'")
+            raise CompilerInstantiationException(f"Unrecognized mode '{artifact_manifest.mode}'")
 
         if artifact_manifest.platform != Platform.linux:
-            raise CompilerInstantionException(f"The gcc compiler cannot be used on the '{artifact_manifest.platform}' platform")
+            raise CompilerInstantiationException(f"The gcc compiler cannot be used on the '{artifact_manifest.platform}' platform")
 
         if file_system.which('g++') == None:
-            raise CompilerInstantionException(f"The gcc compiler could not find the g++ executable in the PATH")
+            raise CompilerInstantiationException(f"The gcc compiler could not find the g++ executable in the PATH")
 
     def get_yield_descriptor(self) -> IYieldDescriptor:
         return GccYieldDescriptor()

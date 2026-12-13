@@ -29,7 +29,7 @@ def get_stage_program_arguments(stage: str, program_arguments: Dict[str, Any]) -
 
 
 def create_pipeline(target_stage: str, stages: Dict[str, Stage]) -> List[str]:
-    logger.debug(f"Creating pipepline")
+    logger.debug(f"Creating pipeline")
 
     def children_supplier(stage_name: str):
         required_stages = []
@@ -52,7 +52,7 @@ def create_pipeline(target_stage: str, stages: Dict[str, Stage]) -> List[str]:
 
     pipeline = root_last_traversal(target_stage, stage_subtree.__getitem__)
 
-    logger.info(f"Created pipepline {pipeline}")
+    logger.info(f"Created pipeline {pipeline}")
 
     return pipeline
 

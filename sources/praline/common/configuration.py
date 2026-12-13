@@ -1,7 +1,7 @@
 from praline.common import ArtifactDependency, ArtifactManifest, ServiceConfiguration
 from praline.common.project_structure import ProjectStructure
 from praline.common.compiling.compiler import Compiler
-from praline.common.compiling.compiler_factory import intantiate_compiler
+from praline.common.compiling.compiler_factory import instantiate_compiler
 from praline.common.file_system import FileSystem
 
 from typing import Any, Dict
@@ -114,7 +114,7 @@ def get_compiler(
     
     compiler_name = program_arguments['global']['compiler']
     fallback_compilers = pralinefile['compilers']
-    compiler = intantiate_compiler(
+    compiler = instantiate_compiler(
         file_system,
         configuration,
         artifact_manifest, 

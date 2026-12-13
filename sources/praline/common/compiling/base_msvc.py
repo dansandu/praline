@@ -5,7 +5,7 @@ from praline.common import (
 from praline.common.project_structure import ProjectStructure
 from praline.common.compiling.compiler import ICompilingStrategy, IYieldDescriptor
 from praline.common.exception import (
-    CompilationException, CompilerInstantionException, LinkingException, PreprocessingException
+    CompilationException, CompilerInstantiationException, LinkingException, PreprocessingException
 )
 from praline.common.file_system import FileSystem, join, directory_name
 from typing import Any, Dict, List
@@ -25,7 +25,7 @@ def get_msvc_machine(architecture: Architecture) -> str:
     elif architecture ==Architecture.arm:
         return 'ARM'
     else:
-        raise CompilerInstantionException(f"Unrecognized architecture '{architecture}'")
+        raise CompilerInstantiationException(f"Unrecognized architecture '{architecture}'")
 
 
 def get_environment_file(environment_directory: str, architecture: Architecture) -> str:
@@ -36,7 +36,7 @@ def get_environment_file(environment_directory: str, architecture: Architecture)
     elif architecture ==Architecture.arm:
         batfile = 'vcvarsall.bat'
     else:
-        raise CompilerInstantionException(f"Unrecognized architecture '{architecture}'")
+        raise CompilerInstantiationException(f"Unrecognized architecture '{architecture}'")
     return os.path.join(environment_directory, batfile)
 
 
@@ -114,22 +114,22 @@ class BaseMsvcCompilingStrategy(ICompilingStrategy):
             self.compiler_flags.extend(['/MD', '/O2', '/DNDEBUG'])
             self.linker_flags.extend(['/DEBUG:NONE'])
         else:
-            raise CompilerInstantionException(f"Unrecognized mode '{self.mode}'")
+            raise CompilerInstantiationException(f"Unrecognized mode '{self.mode}'")
 
         if artifact_manifest.platform != Platform.windows:
-            raise CompilerInstantionException(
+            raise CompilerInstantiationException(
                 f"The {compiler_name} compiler does not support the '{artifact_manifest.platform}' platform")
 
         if not file_system.exists(self.environment_file):
-            raise CompilerInstantionException(
+            raise CompilerInstantiationException(
                 f"The {compiler_name} compiler could not find environment configuration batch file")
 
         if compiler_name != 'cl' and file_system.which(compiler_name) == None:
-            raise CompilerInstantionException(
+            raise CompilerInstantiationException(
                 f"The {compiler_name} compiler could not find the {compiler_name} executable in the PATH")
 
         if artifact_manifest.exported_symbols == ExportedSymbols.all:
-            raise CompilerInstantionException(
+            raise CompilerInstantiationException(
                 f"The {compiler_name} compiler does not support currently exporting all symbols")
 
     def get_yield_descriptor(self) -> IYieldDescriptor:

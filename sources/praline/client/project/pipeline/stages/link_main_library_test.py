@@ -1,11 +1,8 @@
 from praline.client.project.pipeline.stage_resources import StageResources
 from praline.client.project.pipeline.stage_definition import StageArguments
 from praline.client.project.pipeline.stages.link_main_library import link_main_library
-from praline.common import (Architecture, ArtifactManifest, ArtifactType, ArtifactVersion, 
-                            CompilerType, ExportedSymbols, Mode, Platform)
 from praline.common.progress_bar import ProgressBarSupplier
 from praline.common.project_structure import ProjectStructure
-from praline.common.testing.file_system_mock import FileSystemMock
 
 from os.path import join
 from typing import Any, Dict, List, Tuple

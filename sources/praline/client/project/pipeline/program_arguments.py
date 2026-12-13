@@ -1,4 +1,4 @@
-from argparse import ArgumentParser, REMAINDER
+from argparse import ArgumentParser
 from praline.client.project.pipeline.stage_definition import Stage
 from praline.common import Architecture, ArtifactType, CompilerType, ExportedSymbols, Mode, Platform
 from typing import Any, Dict

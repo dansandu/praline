@@ -2,8 +2,6 @@ from praline.common.file_system import FileSystem
 from enum import Enum
 from datetime import datetime, timedelta
 
-import math
-
 
 filled_bar_character = '='
 

@@ -1,6 +1,7 @@
-from praline.client.project.pipeline.program_arguments import REMAINDER
 from praline.client.project.pipeline.stage_definition import StageArguments, stage
 from praline.common.exception import TestProcessExecutionException, ProcessExecutionException
+
+from argparse import REMAINDER
 
 
 program_arguments = [

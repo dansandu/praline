@@ -1,6 +1,6 @@
 from praline.client.project.pipeline.stage_definition import StageArguments, stage
 from praline.common.package import manifest_file_name, pack, write_artifact_manifest
-from praline.common.file_system import join, relative_path, is_subpath
+from praline.common.file_system import join, relative_path
 
 
 @stage(
