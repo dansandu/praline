@@ -27,3 +27,10 @@ export PATH=$PATH:<path to cloned repo>/sources
 praline.py --artifact-type=executable --skip-formatting main
 ```
 The first command adds the `praline.py` script to the path so you can easily invoke it inside the terminal. The second command invokes the script and builds the project as an executable artifact by specifying the `--artifact-type=executable` flag. You can omit the `--skip-formatting` flag if the `clang-format` executable path is set in the `resources/praline-client.config` file using the `clang-format-executable-path` key, or if the environment `PATH` variable contains the path to the executable. After running the command the terminal should print `Hello, world!`
+
+## Releasing a version
+
+```bash
+praline_release.py --next-version=2.1.0.SNAPSHOT
+```
+Run this script in the project directory on the `develop` branch. If the current version in the Pralinefile is `2.0.0.SNAPSHOT`, it creates the branch `version/2.0.0` with two commits that change only the Pralinefile. The first commit, `Set version to 2.0.0`, sets the release version and drops the `.SNAPSHOT` suffix from the dependency versions. It is tagged with `2.0.0`. The second commit, `Set version to 2.1.0.SNAPSHOT`, sets the next version and leaves the dependency versions unchanged. Before anything is committed, the project is packaged with the release version by running `praline.py package`; global praline arguments can be passed after `--` (e.g. `praline_release.py --next-version=2.1.0.SNAPSHOT -- --skip-formatting`). The working tree must have no uncommitted changes to tracked files, and the build must not change any file other than the Pralinefile. If any step fails, the branch and the tag are removed and `develop` is checked out again. Nothing is pushed.
