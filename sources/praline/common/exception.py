@@ -20,7 +20,7 @@ class PralinefileValidationException(Exception):
     pass
 
 
-class CompilerInstantionException(Exception):
+class CompilerInstantiationException(Exception):
     pass
 
 

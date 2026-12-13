@@ -4,7 +4,7 @@ from praline.common.compiling.clang_cl import ClangClCompilingStrategySupplier
 from praline.common.compiling.compiler import Compiler, ICompilingStrategySupplier
 from praline.common.compiling.gcc import GccCompilingStrategySupplier
 from praline.common.compiling.msvc import MsvcCompilingStrategySupplier
-from praline.common.exception import CompilerInstantionException, NoSupportedCompilerFoundException
+from praline.common.exception import CompilerInstantiationException, NoSupportedCompilerFoundException
 from praline.common.file_system import FileSystem
 from praline.common.project_structure import ProjectStructure
 
@@ -44,12 +44,12 @@ def get_preferred_compiler(file_system: FileSystem) -> CompilerType:
         None
 
 
-def intantiate_compiler(file_system: FileSystem,
-                        configuration: Dict[str, Any],
-                        artifact_manifest: ArtifactManifest,
-                        project_structure: ProjectStructure,
-                        compiler_name: CompilerType,
-                        fallback_compilers: List[CompilerType]) -> Compiler:
+def instantiate_compiler(file_system: FileSystem,
+                         configuration: Dict[str, Any],
+                         artifact_manifest: ArtifactManifest,
+                         project_structure: ProjectStructure,
+                         compiler_name: CompilerType,
+                         fallback_compilers: List[CompilerType]) -> Compiler:
     manifest           = vars(artifact_manifest)
     final_manifest     = None
     compiling_strategy = None
@@ -59,11 +59,11 @@ def intantiate_compiler(file_system: FileSystem,
         supplier             = get_compiling_strategy_supplier(compiler_name)
         compiling_strategy   = supplier.instantiate(file_system, configuration, final_manifest, project_structure)
     else:
-        prefered_compiler = get_preferred_compiler(file_system)
+        preferred_compiler = get_preferred_compiler(file_system)
         compilers = fallback_compilers[:]
-        if prefered_compiler in fallback_compilers:
-            compilers.remove(prefered_compiler)
-            compilers = [prefered_compiler] + compilers
+        if preferred_compiler in fallback_compilers:
+            compilers.remove(preferred_compiler)
+            compilers = [preferred_compiler] + compilers
 
         messages = []
         for candidate in compilers:
@@ -73,7 +73,7 @@ def intantiate_compiler(file_system: FileSystem,
                 supplier             = get_compiling_strategy_supplier(candidate)
                 compiling_strategy   = supplier.instantiate(file_system, configuration, final_manifest, project_structure)
                 break
-            except CompilerInstantionException as e:
+            except CompilerInstantiationException as e:
                 messages.append(str(e))
 
         if compiling_strategy == None:
