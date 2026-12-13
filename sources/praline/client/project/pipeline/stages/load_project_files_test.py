@@ -1,5 +1,5 @@
 from praline.client.project.pipeline.stage_resources import StageResources
-from praline.client.project.pipeline.stages import StageArguments
+from praline.client.project.pipeline.stage_definition import StageArguments
 from praline.client.project.pipeline.stages.load_project_files import load_project_files, main_executable_source_contents
 from praline.common import (Architecture, ArtifactManifest, ArtifactType, ArtifactVersion, 
                             CompilerType, ExportedSymbols, Mode, Platform, executable_source_file_name)

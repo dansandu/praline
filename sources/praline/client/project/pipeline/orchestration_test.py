@@ -1,5 +1,5 @@
 from praline.client.project.pipeline.orchestration import create_pipeline, invoke_stage
-from praline.client.project.pipeline.stages import Stage, StageArguments
+from praline.client.project.pipeline.stage_definition import Stage, StageArguments
 from praline.common.exception import (
     CyclicStagesException, MultipleSuppliersException, UnsatisfiableStageException
 )

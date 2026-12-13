@@ -1,6 +1,6 @@
 from praline.client.project.pipeline.stage_resources import DeclaredResourceNotSuppliedError, StageResources
 from praline.client.project.pipeline.stages.setup_project import setup_project, IllformedProjectException
-from praline.client.project.pipeline.stages import StageArguments
+from praline.client.project.pipeline.stage_definition import StageArguments
 from praline.common import (Architecture, ArtifactManifest, ArtifactType, ArtifactVersion, 
                             CompilerType, ExportedSymbols, Mode, Platform)
 from praline.common.project_structure import ProjectStructure

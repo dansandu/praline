@@ -1,4 +1,4 @@
-from praline.client.project.pipeline.stages import StageArguments, stage
+from praline.client.project.pipeline.stage_definition import StageArguments, stage
 from praline.common.exception import PullDependenciesNoConnectionException
 from praline.common.file_system import join
 from praline.common.hashing import DeltaItem, DeltaType, delta, progression_resolution

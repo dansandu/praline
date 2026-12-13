@@ -1,6 +1,6 @@
 from praline.client.project.pipeline.file_cache import FileCache
 from praline.client.project.pipeline.stage_resources import StageResources
-from praline.client.project.pipeline.stages import Stage, StageArguments
+from praline.client.project.pipeline.stage_definition import Stage, StageArguments
 from praline.client.repository.remote_proxy import RemoteProxy
 from praline.common import ArtifactManifest
 from praline.common.exception import (

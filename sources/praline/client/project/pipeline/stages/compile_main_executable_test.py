@@ -1,4 +1,4 @@
-from praline.client.project.pipeline.stages import StageArguments
+from praline.client.project.pipeline.stage_definition import StageArguments
 from praline.client.project.pipeline.stage_resources import StageResources
 from praline.client.project.pipeline.stages.compile_main_executable import compile_main_executable
 from praline.common import executable_source_file_name
