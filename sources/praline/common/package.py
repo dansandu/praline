@@ -2,7 +2,7 @@ from praline.common import (
     ArtifactManifest, DependencyVersion, PackageVersion, package_extension, package_name_pattern
 )
 from praline.common.algorithm.graph.simple_traversal import depth_first_traversal
-from praline.common.compiling.compiler import get_compiling_strategy_supplier
+from praline.common.compiling.compiler_factory import get_compiling_strategy_supplier
 from praline.common.file_system import FileSystem, basename, common_path, join, normalized_path
 from praline.common.progress_bar import ProgressBarSupplier
 

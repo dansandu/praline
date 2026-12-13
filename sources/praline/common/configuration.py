@@ -1,6 +1,7 @@
 from praline.common import ArtifactDependency, ArtifactManifest, ServiceConfiguration
 from praline.common.project_structure import ProjectStructure
-from praline.common.compiling.compiler import Compiler, intantiate_compiler
+from praline.common.compiling.compiler import Compiler
+from praline.common.compiling.compiler_factory import intantiate_compiler
 from praline.common.file_system import FileSystem
 
 from typing import Any, Dict
