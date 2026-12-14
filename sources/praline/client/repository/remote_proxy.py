@@ -1,7 +1,7 @@
 from praline.common import ArtifactManifest
 from praline.common.exception import RemoteRepositoryException
 from praline.common.file_system import basename, FileSystem
-from typing import Dict
+from typing import Dict, List
 
 import pickle
 import requests
@@ -19,6 +19,15 @@ class RemoteProxy:
 
     def __repr__(self) -> str:
         return f'RemoteProxy({self.remote_repository})'
+
+    def list_packages(self) -> List[str]:
+        try:
+            response = requests.get(f'{self.remote_repository}/packages')
+        except requests.ConnectionError as exception:
+            raise RemoteRepositoryException(f"couldn't connect to {self.remote_repository}") from exception
+        if response.status_code != 200:
+            raise_remote_repository_exception(response)
+        return response.json()
 
     def pull_package(self, package_path: str) -> None:
         response = requests.get(f'{self.remote_repository}/package/{basename(package_path)}', stream=True)

@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 from praline.client.project.pipeline.orchestration import invoke_stage
-from praline.client.project.pipeline.program_arguments import get_program_arguments
+from praline.client.project.pipeline.program_arguments import get_program_arguments, packages_command
 from praline.client.project.pipeline.stage_registry import get_stages
 from praline.client.repository.remote_proxy import RemoteProxy
 from praline.common.configuration import get_compiler, read_configuration
 from praline.common.exception import DirectUserMessageException
 from praline.common.file_system import FileSystem, join
 from praline.common.logging_configuration import configure_logging
+from praline.common.package import filter_packages
 from praline.common.pralinefile import read_pralinefile
 
 import logging
@@ -25,6 +26,11 @@ def main() -> int:
         stages            = get_stages()
         program_arguments = get_program_arguments(stages)
         remote_proxy      = RemoteProxy(file_system, configuration['remote-repository'])
+
+        if program_arguments['command'] == packages_command:
+            for package in filter_packages(remote_proxy.list_packages(), program_arguments['packages']):
+                print(package)
+            return 0
 
         try:
             project_directory = file_system.get_working_directory()

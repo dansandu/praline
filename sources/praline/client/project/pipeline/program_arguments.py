@@ -4,6 +4,65 @@ from praline.common import Architecture, ArtifactType, CompilerType, ExportedSym
 from typing import Any, Dict
 
 
+packages_command = 'packages'
+
+
+packages_program_arguments = [
+    {
+        'name'   : '--organization',
+        'dest'   : 'package_organization',
+        'field'  : 'organization',
+        'metavar': 'ORGANIZATION',
+        'type'   : str,
+        'help'   : "List only the packages of the given organization."
+    },
+    {
+        'name'   : '--artifact',
+        'dest'   : 'package_artifact',
+        'field'  : 'artifact',
+        'metavar': 'ARTIFACT',
+        'type'   : str,
+        'help'   : "List only the packages of the given artifact."
+    },
+    {
+        'name'   : '--architecture',
+        'dest'   : 'package_architecture',
+        'field'  : 'architecture',
+        'type'   : Architecture,
+        'choices': list(Architecture),
+        'help'   : "List only the packages built for the given architecture."
+    },
+    {
+        'name'   : '--platform',
+        'dest'   : 'package_platform',
+        'field'  : 'platform',
+        'type'   : Platform,
+        'choices': list(Platform),
+        'help'   : "List only the packages built for the given platform."
+    },
+    {
+        'name'   : '--compiler',
+        'dest'   : 'package_compiler',
+        'field'  : 'compiler',
+        'type'   : CompilerType,
+        'choices': list(CompilerType),
+        'help'   : "List only the packages built with the given compiler."
+    },
+    {
+        'name'   : '--mode',
+        'dest'   : 'package_mode',
+        'field'  : 'mode',
+        'type'   : Mode,
+        'choices': list(Mode),
+        'help'   : "List only the packages built in the given mode."
+    },
+]
+
+
+class CommandNameConflictException(Exception):
+    pass
+
+
 def get_program_arguments(stages: Dict[str, Stage]) -> Dict[str, Any]:
     schema = {
         'global': [
@@ -112,19 +171,38 @@ def get_program_arguments(stages: Dict[str, Stage]) -> Dict[str, Any]:
     for argument in schema['global']:
         parser.add_argument(argument['name'], **{k : v for k, v in argument.items() if k != 'name' and k != 'key'})
     
-    stage_subparser = parser.add_subparsers(title='stage', dest='stage', required=True)
+    command_subparser = parser.add_subparsers(title='command', dest='command', required=True)
     for name, stage in stages.items():
         if stage.exposed:
-            stage_parser = stage_subparser.add_parser(name)
+            if name == packages_command:
+                raise CommandNameConflictException(f"stage '{name}' conflicts with the '{packages_command}' command")
+            stage_parser = command_subparser.add_parser(name, help=f"Run the {name} stage and its requirements.")
             for argument in schema['byStage'][name]:
                 stage_parser.add_argument(argument['name'], **{k : v for k, v in argument.items() if k != 'name'})
 
+    packages_parser = command_subparser.add_parser(
+        packages_command,
+        help="List the packages in the remote repository. Doesn't need a Pralinefile."
+    )
+    for argument in packages_program_arguments:
+        packages_parser.add_argument(argument['name'], **{k : v for k, v in argument.items()
+                                                          if k != 'name' and k != 'field'})
+
     parsed_arguments = parser.parse_args().__dict__
+    command = parsed_arguments['command']
+    if command == packages_command:
+        return {
+            'command': command,
+            'packages': {argument['field'] : parsed_arguments[argument['dest']]
+                         for argument in packages_program_arguments}
+        }
+
     arguments = {
+        'command': command,
         'global': {argument['dest'] : parsed_arguments[argument['dest']] for argument in schema['global']},
         'byStage': {}
     }
-    arguments['global']['running_stage'] = running_stage = parsed_arguments['stage']
+    arguments['global']['running_stage'] = running_stage = command
     for stage, argument in schema['byStage'].items():
         if stage == running_stage:
             arguments['byStage'][stage] = {a['dest'] : parsed_arguments[a['dest']] for a in schema['byStage'][stage]}

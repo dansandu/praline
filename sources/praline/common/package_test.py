@@ -2,7 +2,8 @@ from praline.common import (Architecture, ArtifactManifest, ArtifactVersion, Art
                             CompilerType, ExportedSymbols, Mode, DependencyScope, DependencyVersion, Platform)
 from praline.common.package import (ArtifactCyclicDependenciesError, InvalidManifestFileError,
                                     UnsatisfiableArtifactDependenciesError, UnsatisfiableArtifactDependencyError,
-                                    get_matching_package, read_artifact_manifest, split_package_version,
+                                    filter_packages, get_matching_package, read_artifact_manifest,
+                                    split_package_version,
                                     write_artifact_manifest, get_packages_from_directory,
                                     get_package_dependencies_from_archive, get_package_dependencies_recursively)
 from praline.common.testing.file_system_mock import ArchiveMock, FileSystemMock
@@ -161,6 +162,56 @@ class PackageTest(TestCase):
         }
 
         self.assertCountEqual(packages, expected_packages)
+
+    def test_filter_packages(self):
+        packages = [
+            'org-art-x64-linux-gcc-debug-10.0.0.tar.gz',
+            'org-art-x64-linux-gcc-release-2.0.0.tar.gz',
+            'org-art-x64-linux-gcc-debug-2.0.0.tar.gz',
+            'org-art-x64-linux-gcc-debug-2.0.0.SNAPSHOT20230120115015006.tar.gz',
+            'org-art-x64-windows-msvc-debug-2.0.0.tar.gz',
+            'org-ar2-arm-linux-clang-debug-1.0.0.tar.gz',
+            'or2-art-x64-linux-gcc-debug-1.0.0.tar.gz',
+            'not-a-package.tar.gz',
+        ]
+
+        expectations = [
+            (
+                {},
+                [
+                    'or2-art-x64-linux-gcc-debug-1.0.0.tar.gz',
+                    'org-ar2-arm-linux-clang-debug-1.0.0.tar.gz',
+                    'org-art-x64-linux-gcc-debug-2.0.0.SNAPSHOT20230120115015006.tar.gz',
+                    'org-art-x64-linux-gcc-debug-2.0.0.tar.gz',
+                    'org-art-x64-linux-gcc-debug-10.0.0.tar.gz',
+                    'org-art-x64-linux-gcc-release-2.0.0.tar.gz',
+                    'org-art-x64-windows-msvc-debug-2.0.0.tar.gz',
+                ]
+            ),
+            (
+                {'organization': 'or2', 'artifact': None, 'mode': None},
+                ['or2-art-x64-linux-gcc-debug-1.0.0.tar.gz']
+            ),
+            (
+                {'organization': 'org', 'artifact': 'art', 'mode': Mode.debug, 'platform': Platform.linux},
+                [
+                    'org-art-x64-linux-gcc-debug-2.0.0.SNAPSHOT20230120115015006.tar.gz',
+                    'org-art-x64-linux-gcc-debug-2.0.0.tar.gz',
+                    'org-art-x64-linux-gcc-debug-10.0.0.tar.gz',
+                ]
+            ),
+            (
+                {'architecture': Architecture.arm, 'compiler': CompilerType.clang},
+                ['org-ar2-arm-linux-clang-debug-1.0.0.tar.gz']
+            ),
+            (
+                {'compiler': CompilerType.msvc, 'mode': Mode.release},
+                []
+            ),
+        ]
+
+        for filters, expected_packages in expectations:
+            self.assertEqual(filter_packages(packages, filters), expected_packages, filters)
 
     def test_get_package_dependencies_from_archive(self):
         artifact_manifest = ArtifactManifest(

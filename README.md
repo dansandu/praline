@@ -42,6 +42,13 @@ praline.py deploy --overwrite
 ```
 The `deploy` stage packages the project and pushes the package to the remote repository. The server refuses to replace a package that already exists unless the `--overwrite` flag is used.
 
+## Listing packages
+
+```bash
+praline.py packages --organization my_organization --mode release
+```
+The `packages` command prints the packages in the remote repository, one per line, sorted by name and then by version. It doesn't need a Pralinefile, so it can run in any directory. The list can be narrowed with the `--organization`, `--artifact`, `--architecture`, `--platform`, `--compiler` and `--mode` filters, which must be given after `packages`.
+
 ```bash
 praline_deploy_artifacts.py 2.0.0 --artifacts journey service_runner --build-mode=release
 ```
