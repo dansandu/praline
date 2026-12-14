@@ -87,6 +87,20 @@ def get_packages_from_directory(file_system: FileSystem, directory: str) -> List
             if package_name_pattern.fullmatch(entry.name)]
 
 
+def filter_packages(packages: List[str], filters: Dict[str, Optional[str]]) -> List[str]:
+    """Returns the packages whose name fields (e.g. organization, artifact or mode) equal the values of the filters,
+    ignoring the filters without a value. The packages are sorted by identifier, then by version."""
+    def matches(package: str) -> bool:
+        match = package_name_pattern.fullmatch(package)
+        return match is not None and all(match[field] == value for field, value in filters.items() if value is not None)
+
+    def sorting_key(package: str) -> Tuple[str, PackageVersion]:
+        identifier, version = split_package_version(package)
+        return identifier, PackageVersion.from_string(version)
+
+    return sorted(filter(matches, packages), key=sorting_key)
+
+
 def get_package_dependencies_from_archive(file_system: FileSystem, package_path: str) -> List[str]:
     artifact_manifest = read_artifact_manifest(file_system, package_path)
     return artifact_manifest.get_package_dependencies_file_names()

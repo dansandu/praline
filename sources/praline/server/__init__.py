@@ -4,7 +4,7 @@ from praline.common.configuration import read_configuration
 from praline.common.file_system import FileSystem, join
 from praline.common.hashing import hash_archive
 from praline.common.logging_configuration import configure_logging
-from praline.common.package import PackageError, get_package_dependencies_recursively
+from praline.common.package import PackageError, get_package_dependencies_recursively, get_packages_from_directory
 from typing import Dict
 from werkzeug.exceptions import HTTPException
 
@@ -40,6 +40,11 @@ def create_app() -> Flask:
     def handle_unexpected_exception(exception: Exception) -> Response:
         server.logger.exception("Unexpected error while handling the request")
         return text_response("internal server error -- check the server logs for details", 500)
+
+    @server.route('/packages', methods=['GET'])
+    def packages() -> Response:
+        file_system.create_directory_if_missing(repository_path)
+        return jsonify(sorted(get_packages_from_directory(file_system, repository_path)))
 
     @server.route('/package/<package>', methods=['GET', 'PUT'])
     def package(package) -> Response:
