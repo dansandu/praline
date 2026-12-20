@@ -108,7 +108,6 @@ class ReleaseGitTest(TestCase):
         git(self.directory, 'config', 'user.name', 'Tester')
         git(self.directory, 'config', 'user.email', 'tester@example.com')
         git(self.directory, 'config', 'commit.gpgsign', 'false')
-        git(self.directory, 'config', 'tag.gpgsign', 'false')
         self.write('Pralinefile', snapshot_pralinefile)
         self.write('source.cpp', 'int main() {}\n')
         git(self.directory, 'add', '.')
@@ -137,7 +136,6 @@ class ReleaseGitTest(TestCase):
         release = prepare_release(self.file_system, self.directory, '2.1.0.SNAPSHOT')
 
         self.assertEqual(release.branch, 'version/2.0.0')
-        self.assertEqual(release.tag, '2.0.0')
         self.assertEqual(release.original_branch, 'develop')
         self.assertEqual(git(self.directory, 'symbolic-ref', '--short', 'HEAD'), 'version/2.0.0')
         self.assertEqual(self.read('Pralinefile'), release_pralinefile)
@@ -149,9 +147,8 @@ class ReleaseGitTest(TestCase):
         self.assertEqual(
             git(self.directory, 'log', '--format=%s', 'develop..HEAD'),
             'Set version to 2.1.0.SNAPSHOT\nSet version to 2.0.0')
-        self.assertEqual(git(self.directory, 'rev-parse', '2.0.0^{commit}'), git(self.directory, 'rev-parse', 'HEAD~1'))
-        self.assertEqual(git(self.directory, 'cat-file', '-t', '2.0.0'), 'tag')
-        self.assertEqual(git(self.directory, 'show', '2.0.0:Pralinefile') + '\n', release_pralinefile)
+        self.assertEqual(git(self.directory, 'tag', '--list'), '')
+        self.assertEqual(git(self.directory, 'show', 'HEAD~1:Pralinefile') + '\n', release_pralinefile)
         self.assertEqual(git(self.directory, 'diff', '--name-only', 'develop', 'HEAD'), 'Pralinefile')
         self.assertEqual(git(self.directory, 'diff', '--name-only', 'HEAD~1', 'HEAD'), 'Pralinefile')
 
@@ -197,7 +194,7 @@ class ReleaseGitTest(TestCase):
         self.assertRaises(ReleaseException, prepare_release, self.file_system, self.directory, '2.1.0.SNAPSHOT')
 
     def test_prepare_with_existing_tag(self):
-        git(self.directory, 'tag', '2.0.0')
+        git(self.directory, '-c', 'tag.gpgsign=false', 'tag', '2.0.0')
 
         self.assertRaises(ReleaseException, prepare_release, self.file_system, self.directory, '2.1.0.SNAPSHOT')
 
@@ -237,7 +234,7 @@ class ReleaseGitTest(TestCase):
         self.assertEqual(release.branch, 'version/2.0.0')
         self.assertEqual(git(self.directory, 'symbolic-ref', '--short', 'HEAD'), 'version/2.0.0')
         self.assertEqual(self.read('Pralinefile'), next_pralinefile)
-        self.assertEqual(git(self.directory, 'rev-parse', '2.0.0^{commit}'), git(self.directory, 'rev-parse', 'HEAD~1'))
+        self.assertEqual(git(self.directory, 'tag', '--list'), '')
 
     def test_make_release_with_failed_build(self):
         def build():
