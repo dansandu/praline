@@ -13,10 +13,11 @@ import traceback
 
 description = """
 Releases the snapshot version of the praline project in the working directory. If the current version is
-2.0.0.SNAPSHOT, the branch version/2.0.0 is created from develop with two commits: 'Set version to 2.0.0', tagged with
-2.0.0, which also removes the snapshot suffix from the dependency versions, and 'Set version to <next-version>'. The
-project is packaged with the release version before anything is committed. If any step fails, the branch and the tag
-are removed and develop is checked out again. Nothing is pushed.
+2.0.0.SNAPSHOT, the branch version/2.0.0 is created from develop with two commits: 'Set version to 2.0.0', which also
+removes the snapshot suffix from the dependency versions, and 'Set version to <next-version>'. The project is packaged
+with the release version before anything is committed. If any step fails, the branch is removed and develop is checked
+out again. Nothing is pushed or tagged: the release commit must be tagged after the branch is merged, because merging
+by rebasing changes its hash.
 """
 
 
@@ -57,9 +58,8 @@ if __name__ == '__main__':
                                arguments.next_version,
                                get_build_command(file_system, arguments.praline_arguments))
 
-        print(f"Released version {release.release_version} on branch '{release.branch}' with tag '{release.tag}' and "
-              f"set the next version to {release.next_version}. Push them with: "
-              f"git push origin {release.branch} {release.tag}")
+        print(f"Released version {release.release_version} on branch '{release.branch}' and set the next "
+              f"version to {release.next_version}. Push the branch with: git push origin {release.branch}")
     except ReleaseException as exception:
         print(f"error: {exception}", file=sys.stderr)
         exit(1)

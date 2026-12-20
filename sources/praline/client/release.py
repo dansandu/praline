@@ -37,10 +37,6 @@ class Release:
     def branch(self) -> str:
         return get_release_branch(self.release_version)
 
-    @property
-    def tag(self) -> str:
-        return str(self.release_version)
-
 
 def get_release_branch(release_version: ArtifactVersion) -> str:
     return f"version/{release_version}"
@@ -174,8 +170,8 @@ def prepare_release(file_system: FileSystem, project_directory: str, next_versio
     if git.branch_exists(release.branch):
         raise ReleaseException(f"Cannot release because the branch '{release.branch}' already exists")
 
-    if git.tag_exists(release.tag):
-        raise ReleaseException(f"Cannot release because the tag '{release.tag}' already exists")
+    if git.tag_exists(str(release_version)):
+        raise ReleaseException(f"Cannot release because the tag '{release_version}' already exists")
 
     release_text = get_release_pralinefile(pralinefile_text)
 
@@ -201,7 +197,6 @@ def finish_release(file_system: FileSystem, release: Release):
             "commit these changes before releasing")
 
     git.run('commit', '--message', f"Set version to {release_version}", '--', pralinefile_name)
-    git.run('tag', '--annotate', '--message', f"Version {release_version}", str(release_version))
 
     pralinefile_text = read_text(file_system, pralinefile_path)
     write_text(file_system, pralinefile_path, get_next_pralinefile(pralinefile_text, next_version))
@@ -219,8 +214,6 @@ def abort_release(file_system: FileSystem, release: Release):
         (f"check out branch '{release.original_branch}'", lambda: git.run('checkout', release.original_branch)),
         (f"delete branch '{release.branch}'",
             lambda: git.branch_exists(release.branch) and git.run('branch', '--delete', '--force', release.branch)),
-        (f"delete tag '{release.tag}'",
-            lambda: git.tag_exists(release.tag) and git.run('tag', '--delete', release.tag)),
     ]
 
     for description, step in steps:
