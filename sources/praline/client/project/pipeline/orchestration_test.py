@@ -1,7 +1,7 @@
 from praline.client.project.pipeline.orchestration import create_pipeline, invoke_stage
 from praline.client.project.pipeline.stage_definition import Stage, StageArguments
 from praline.common.exception import (
-    CyclicStagesException, MultipleSuppliersException, UnsatisfiableStageException
+    CyclicStagesException, DirectUserMessageException, MultipleSuppliersException, UnsatisfiableStageException
 )
 from praline.common.testing.file_system_mock import FileSystemMock
 from praline.common.project_structure import ProjectStructure
@@ -13,7 +13,7 @@ from unittest import TestCase
 
 class OrchestrationTest(TestCase):
     def setUp(self):
-        self.program_arguments = {'global': {}, 'byStage': {}}
+        self.program_arguments = {'global': {'skipped_stages': []}, 'byStage': {}}
 
     def create_stage(self, name, requirements, output, exposed=False, cacheable=False, invoker=lambda _: None):
         return Stage(
@@ -22,6 +22,7 @@ class OrchestrationTest(TestCase):
             output=output,
             program_arguments=[],
             exposed=exposed,
+            skippable=False,
             cacheable=cacheable,
             invoker=invoker
         )
@@ -46,6 +47,30 @@ class OrchestrationTest(TestCase):
         pipeline = create_pipeline('F', stages)
 
         self.assertEqual(pipeline, ['A', 'D', 'B', 'C', 'E', 'F'])
+
+    def test_create_pipeline_with_skipped_stage(self):
+        #
+        #        F
+        #       / \
+        #      D   E
+        #     / \ / \
+        #    A   B   C
+        #
+        stages = {
+            'A': self.create_stage('A',         [], ['a']),
+            'B': self.create_stage('B',         [], ['b']),
+            'C': self.create_stage('C',         [], ['c']),
+            'D': self.create_stage('D', ['a', 'b'], ['d']),
+            'E': self.create_stage('E', ['b', 'c'], ['e']),
+            'F': self.create_stage('F', ['d', 'e'],    []),
+        }
+
+        self.assertEqual(create_pipeline('F', stages, ['D']), ['D', 'B', 'C', 'E', 'F'])
+
+    def test_create_pipeline_with_skipped_target_stage(self):
+        stages = {'A': self.create_stage('A', [], ['a'])}
+
+        self.assertRaises(DirectUserMessageException, create_pipeline, 'A', stages, ['A'])
 
     def test_create_pipeline_with_cycles(self):
         #
@@ -154,7 +179,7 @@ class OrchestrationTest(TestCase):
         )
 
         program_arguments = {
-            'global': {},
+            'global': {'skipped_stages': []},
             'byStage': {'C': { 'some-argument': 'some_value' }}
         }
 
@@ -169,6 +194,40 @@ class OrchestrationTest(TestCase):
         }
 
         self.assertEqual(pickle.loads(file_system.files[cache_path]), expected_cache)
+
+    def test_invoke_stage_with_skipped_stage(self):
+        def ai(arguments: StageArguments):
+            self.assertIsNone(arguments.resources['b'])
+            self.assertIsNone(arguments.resources['x'])
+            arguments.resources['a'] = 'a_value'
+            invoked.append('A')
+
+        def fail(arguments: StageArguments):
+            self.fail("skipped stages and their requirements shouldn't be invoked")
+
+        invoked = []
+
+        stages = {
+            'A': self.create_stage('A', ['b', 'x'],      ['a'], cacheable=True, invoker=ai),
+            'B': self.create_stage('B',      ['c'], ['b', 'x'], cacheable=True, invoker=fail),
+            'C': self.create_stage('C',         [],      ['c'], cacheable=True, invoker=fail),
+        }
+
+        project_structure = ProjectStructure('project', 'org', 'art')
+        cache_path        = join('project', 'target', 'cache.pickle')
+
+        file_system = FileSystemMock(
+            {project_structure.project_directory, project_structure.target_root},
+            files={cache_path: pickle.dumps({'B': {'b': 'cached'}})},
+            working_directory=project_structure.project_directory
+        )
+
+        self.program_arguments['global']['skipped_stages'] = ['B']
+
+        invoke_stage(file_system, None, self.program_arguments, None, project_structure, None, None, 'A', stages)
+
+        self.assertEqual(invoked, ['A'])
+        self.assertEqual(pickle.loads(file_system.files[cache_path]), {'A': {}, 'B': {'b': 'cached'}})
 
     def test_invoke_stage_with_cycles(self):
         #

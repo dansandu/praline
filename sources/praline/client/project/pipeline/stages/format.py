@@ -1,5 +1,4 @@
 from praline.client.project.pipeline.stage_definition import StageArguments, stage
-from praline.common.exception import ClangFormatConfigurationException
 from praline.common.hashing import DeltaItem, DeltaType, delta, hash_file, progression_resolution
 
 
@@ -10,7 +9,8 @@ from praline.common.hashing import DeltaItem, DeltaType, delta, hash_file, progr
         'test_headers', 'test_sources', 'test_executable_source',
     ],
     output=['formatted_sources'],
-    exposed=True
+    exposed=True,
+    skippable=True
 )
 def format(arguments: StageArguments):
     file_system = arguments.file_system
@@ -32,15 +32,6 @@ def format(arguments: StageArguments):
 
     if test_executable_source != None:
         files.append(test_executable_source)
-
-    if arguments.skipOrExceptionIf(
-        clang_format_executable == None, 
-        "Coudn't find clang-format in path -- either supply it in the praline-client.config file or add it "
-        "to the path environment variable",
-        exception=ClangFormatConfigurationException
-    ):
-        resources['formatted_sources'] = False
-        return
 
     hasher    = lambda f: hash_file(file_system, f)
     new_cache = {}

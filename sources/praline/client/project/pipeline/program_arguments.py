@@ -1,7 +1,7 @@
-from argparse import ArgumentParser
+from argparse import ArgumentParser, ArgumentTypeError
 from praline.client.project.pipeline.stage_definition import Stage
 from praline.common import Architecture, ArtifactType, CompilerType, ExportedSymbols, Mode, Platform
-from typing import Any, Dict
+from typing import Any, Dict, List
 
 
 packages_command = 'packages'
@@ -63,27 +63,28 @@ class CommandNameConflictException(Exception):
     pass
 
 
+def parse_skipped_stages(names: str, skippable_stages: List[str]) -> List[str]:
+    skipped_stages = names.split(',')
+    for name in skipped_stages:
+        if name not in skippable_stages:
+            raise ArgumentTypeError(
+                f"stage '{name}' cannot be skipped (choose from {', '.join(skippable_stages)})")
+    return skipped_stages
+
+
 def get_program_arguments(stages: Dict[str, Stage]) -> Dict[str, Any]:
+    skippable_stages = [name for name, stage in stages.items() if stage.skippable]
     schema = {
         'global': [
             {
-                'name'  : '--skip-unit-tests',
-                'dest'  : 'skip_unit_tests',
-                'action': 'store_true',
-                'help'  : 'Skip unit testing. Not recommended!'
-            },
-            {
-                'name'  : '--skip-formatting',
-                'dest'  : 'skip_formatting',
-                'action': 'store_true',
-                'help'  : 'Skip code formatting. Not recommended!'
-            },
-            {
-                'name'  : '--skip-release-verification',
-                'dest'  : 'skip_release_verification',
-                'action': 'store_true',
-                'help'  : 'Skip verifying the release commits on the develop branch. Needed for projects without a ' +
-                    'git history.'
+                'name'   : '--skip',
+                'dest'   : 'skipped_stages',
+                'action' : 'extend',
+                'type'   : lambda names: parse_skipped_stages(names, skippable_stages),
+                'default': [],
+                'metavar': 'STAGE[,STAGE...]',
+                'help'   : "Skip the given stages and the requirements needed only by them. Not recommended! The " +
+                    f"stages that can be skipped are: {', '.join(skippable_stages)}."
             },
             {
                 'name'   : '--artifact-type',

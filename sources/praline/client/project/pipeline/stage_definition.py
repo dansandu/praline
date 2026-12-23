@@ -42,6 +42,7 @@ class Stage:
     output           : List[str]
     program_arguments: List[Dict[str, Any]]
     exposed          : bool
+    skippable        : bool
     cacheable        : bool
     invoker          : Callable[[StageArguments], None]
 
@@ -52,12 +53,17 @@ def stage(
     output           : List[str] = [],
     program_arguments: List[Dict[str, Any]] = [],
     exposed          : bool = False,
+    skippable        : bool = False,
     cacheable        : bool = True
 ):
     """Attaches the stage definition to the function as its 'stage' attribute. The function is returned unchanged, so
-    it can still be called directly. To be part of the pipeline, the stage must also be listed in get_stages."""
+    it can still be called directly. To be part of the pipeline, the stage must also be listed in get_stages.
+
+    A skippable stage can be skipped by the user with the --skip flag. Its output is then set to None, so a stage must
+    be skippable only if no other stage reads its output."""
     def decorator(function: Callable[[StageArguments], None]):
-        function.stage = Stage(function.__name__, requirements, output, program_arguments, exposed, cacheable, function)
+        function.stage = Stage(
+            function.__name__, requirements, output, program_arguments, exposed, skippable, cacheable, function)
         return function
 
     if _function is None:

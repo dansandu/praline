@@ -2,7 +2,7 @@ from praline.client.project.pipeline.stage_definition import StageArguments
 from praline.client.project.pipeline.stage_resources import StageResources
 from praline.client.project.pipeline.stages.verify_release_commits import verify_release_commits
 from praline.client.release import finish_release, prepare_release
-from praline.common.exception import DirectUserMessageException, ReleaseException
+from praline.common.exception import ReleaseException
 from praline.common.file_system import FileSystem, join
 from praline.common.project_structure import ProjectStructure
 from praline.common.testing.progress_bar_mock import ProgressBarSupplierMock
@@ -41,12 +41,10 @@ class VerifyReleaseCommitsStageTest(TestCase):
         self.commit(f"Set version to {version}", version)
         self.commit(f"Set version to {next_version}", next_version)
 
-    def verify(self, skip: bool = False, is_target_stage: bool = True) -> bool:
+    def verify(self) -> bool:
         with StageResources('verify_release_commits', {}, ['release_commits_verified']) as resources:
             verify_release_commits(StageArguments(
-                is_target_stage=is_target_stage,
                 file_system=FileSystem(),
-                program_arguments={'global': {'skip_release_verification': skip}, 'byStage': {}},
                 project_structure=ProjectStructure(self.directory, 'candyco', 'chocolaterie'),
                 resources=resources,
                 progress_bar_supplier=ProgressBarSupplierMock(self, expected_resolution=0)
@@ -183,7 +181,3 @@ class VerifyReleaseCommitsStageTest(TestCase):
             self.directory = directory
 
             self.assertRaisesRegex(ReleaseException, 'not in a git repository', self.verify)
-            self.assertFalse(self.verify(skip=True, is_target_stage=False))
-
-    def test_skipped_target_stage(self):
-        self.assertRaises(DirectUserMessageException, self.verify, skip=True)

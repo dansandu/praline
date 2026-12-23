@@ -4,7 +4,7 @@ from praline.client.project.pipeline.stage_definition import Stage, StageArgumen
 from praline.client.repository.remote_proxy import RemoteProxy
 from praline.common import ArtifactManifest
 from praline.common.exception import (
-    CyclicStagesException, MultipleSuppliersException, UnsatisfiableStageException
+    CyclicStagesException, DirectUserMessageException, MultipleSuppliersException, UnsatisfiableStageException
 )
 from praline.common.project_structure import ProjectStructure
 from praline.common.algorithm.graph.simple_traversal import depth_first_traversal, root_last_traversal
@@ -28,10 +28,16 @@ def get_stage_program_arguments(stage: str, program_arguments: Dict[str, Any]) -
     return arguments
 
 
-def create_pipeline(target_stage: str, stages: Dict[str, Stage]) -> List[str]:
+def create_pipeline(target_stage: str, stages: Dict[str, Stage], skipped_stages: List[str] = []) -> List[str]:
     logger.debug(f"Creating pipeline")
 
+    if target_stage in skipped_stages:
+        raise DirectUserMessageException(f"Cannot run stage '{target_stage}' because it is skipped")
+
     def children_supplier(stage_name: str):
+        if stage_name in skipped_stages:
+            return []
+
         required_stages = []
         for requirement in stages[stage_name].requirements:
             suppliers = [stage.name for stage in stages.values() if requirement in stage.output]
@@ -69,11 +75,18 @@ def invoke_stage(
     stages: Dict[str, Stage]
 ):
     global_resources = {}
-    pipeline  = create_pipeline(target_stage, stages)
+    skipped_stages = program_arguments['global']['skipped_stages']
+    pipeline = create_pipeline(target_stage, stages, skipped_stages)
 
     for stage_name in pipeline:
-        logger.debug(f"Starting stage '{stage_name}'")
         stage = stages[stage_name]
+
+        if stage_name in skipped_stages:
+            logger.debug(f"Skipping stage '{stage_name}'")
+            global_resources.update({resource : None for resource in stage.output})
+            continue
+
+        logger.debug(f"Starting stage '{stage_name}'")
         local_resources = {resource : global_resources[resource] for resource in stage.requirements}
         stage_program_arguments = get_stage_program_arguments(stage_name, program_arguments)
 

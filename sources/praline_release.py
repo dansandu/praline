@@ -30,7 +30,7 @@ def get_arguments():
     parser.add_argument('praline_arguments',
                         nargs='*',
                         metavar='-- praline-arguments',
-                        help="Global praline arguments used to package the release (e.g. -- --skip-formatting).")
+                        help="Global praline arguments used to package the release (e.g. -- --skip=format).")
     return parser.parse_args()
 
 

@@ -33,12 +33,6 @@ class LoadClangFormatStageTest(TestCase):
             'clang-format-executable-path': executable_path
         }
 
-        program_arguments = {
-            'global': {
-                'skip_formatting': False
-            }
-        }
-
         with StageResources(
             stage='load_clang_format', 
             resources={}, 
@@ -48,7 +42,6 @@ class LoadClangFormatStageTest(TestCase):
                 file_system=file_system, 
                 configuration=configuration, 
                 resources=resources,
-                program_arguments=program_arguments,
                 project_structure=project_structure
             )
             load_clang_format(stage_arguments)
@@ -77,12 +70,6 @@ class LoadClangFormatStageTest(TestCase):
 
         configuration = {}
 
-        program_arguments = {
-            'global': {
-                'skip_formatting': False
-            }
-        }
-
         with StageResources(
             stage='load_clang_format', 
             resources={}, 
@@ -92,7 +79,6 @@ class LoadClangFormatStageTest(TestCase):
                 file_system=file_system,
                 configuration=configuration,
                 resources=resources,
-                program_arguments=program_arguments,
                 project_structure=project_structure
             )
             load_clang_format(stage_arguments)
@@ -124,12 +110,6 @@ class LoadClangFormatStageTest(TestCase):
             'clang-format-executable-path': executable_path
         }
 
-        program_arguments = {
-            'global': {
-                'skip_formatting': False
-            }
-        }
-        
         with StageResources(
             stage='load_clang_format', 
             resources={}, 
@@ -139,7 +119,6 @@ class LoadClangFormatStageTest(TestCase):
                 file_system=file_system,
                 configuration=configuration,
                 resources=resources,
-                program_arguments=program_arguments,
                 project_structure=project_structure
             )
             load_clang_format(stage_arguments)
@@ -161,12 +140,6 @@ class LoadClangFormatStageTest(TestCase):
 
         configuration = {}
 
-        program_arguments = {
-            'global': {
-                'skip_formatting': False
-            }
-        }
-        
         try:
             with StageResources(
                 stage='load_clang_format',
@@ -177,43 +150,8 @@ class LoadClangFormatStageTest(TestCase):
                     file_system=file_system,
                     configuration=configuration,
                     resources=resources,
-                    project_structure=project_structure,
-                    program_arguments=program_arguments
+                    project_structure=project_structure
                 )
                 self.assertRaises(ClangFormatConfigurationException, load_clang_format, stage_arguments)
         except DeclaredResourceNotSuppliedError:
             pass
-
-    def test_load_clang_format_stage_predicate_with_skip_format_flag(self):
-        project_structure = ProjectStructure('project', 'org', 'art')
-
-        file_system = FileSystemMock(
-            directories={
-                project_structure.project_directory,
-            },
-            working_directory=project_structure.project_directory,
-        )
-
-        configuration = {}
-
-        program_arguments = {
-            'global': {
-                'skip_formatting': True
-            }
-        }
-
-        with StageResources(
-            stage='load_clang_format', 
-            resources={}, 
-            constrained_output=['clang_format_executable']
-        ) as resources:
-            stage_arguments = StageArguments(
-                file_system=file_system,
-                configuration=configuration,
-                resources=resources,
-                program_arguments=program_arguments,
-                project_structure=project_structure
-            )
-            load_clang_format(stage_arguments)
-
-        self.assertIsNone(resources['clang_format_executable'])
