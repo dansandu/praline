@@ -28,13 +28,13 @@ def load_test_service(arguments: StageArguments):
     libraries.extend(external_libraries)
 
     if main_executable != None:
-        executables.extend(main_executable)
+        executables.append(main_executable)
 
     if test_executable != None:
-        executables.extend(test_executable)
+        executables.append(test_executable)
 
     if test_library != None:
-        libraries.extend(test_library)
+        libraries.append(test_library)
 
     yieldDescriptor = compiler.compiler_strategy.get_yield_descriptor()
 
