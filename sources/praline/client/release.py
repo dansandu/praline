@@ -1,6 +1,7 @@
 from praline.common import ArtifactVersion
 from praline.common.exception import ReleaseException
 from praline.common.file_system import FileSystem, join
+from praline.common.git import Git
 from praline.common.pralinefile import parse_pralinefile
 
 from dataclasses import dataclass
@@ -86,35 +87,6 @@ def get_next_pralinefile(pralinefile_text: str, next_version: ArtifactVersion) -
     next_text = replace_versions(pralinefile_text, lambda _: str(next_version), lambda version: version)
     verify_versions(next_text, next_version, dependency_versions)
     return next_text
-
-
-class Git:
-    def __init__(self, file_system: FileSystem, directory: str):
-        self.file_system = file_system
-        self.directory   = directory
-
-    def execute(self, *arguments: str):
-        return self.file_system.execute(['git', '-C', self.directory, *arguments])
-
-    def run(self, *arguments: str) -> str:
-        status, stdout, stderror = self.execute(*arguments)
-        if status != 0:
-            raise ReleaseException(
-                f"Command 'git {' '.join(arguments)}' failed with status {status}: {stderror.decode().strip()}")
-        return stdout.decode().strip()
-
-    def succeeds(self, *arguments: str) -> bool:
-        status, _, _ = self.execute(*arguments)
-        return status == 0
-
-    def branch_exists(self, branch: str) -> bool:
-        return self.succeeds('rev-parse', '--verify', '--quiet', f"refs/heads/{branch}")
-
-    def tag_exists(self, tag: str) -> bool:
-        return self.succeeds('rev-parse', '--verify', '--quiet', f"refs/tags/{tag}")
-
-    def get_changed_tracked_files(self) -> List[str]:
-        return self.run('diff', '--name-only', 'HEAD').splitlines()
 
 
 def read_text(file_system: FileSystem, path: str) -> str:
