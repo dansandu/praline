@@ -1,4 +1,10 @@
 #!/usr/bin/env python3
+from praline.client.deploy_artifacts import (
+    ArtifactIdentifier, DeployArtifactException, parse_artifact_identifier, verify_development_version
+)
+from praline.common.file_system import FileSystem
+from praline.common.pralinefile import read_pralinefile
+
 from argparse import ArgumentParser
 from typing import List
 
@@ -13,38 +19,30 @@ import traceback
 
 description = """
 Downloads the given version of each artifact from GitHub, then builds it and deploys it to the remote repository,
-overwriting the existing package. Artifacts are built in the given order, so each artifact must come after its
-dependencies. The script stops at the first artifact that fails.
+overwriting the existing package. The latest snapshot is deployed by using develop as the version. Artifacts are built
+in the given order, so each artifact must come after its dependencies. The script stops at the first artifact that fails.
 """
-
-
-class DeployArtifactException(Exception):
-    pass
 
 
 def get_arguments():
     parser = ArgumentParser(description=description)
-    parser.add_argument('version',
-                        help="The version of the artifacts, which must be a tag of each GitHub repository.")
-    parser.add_argument('--artifacts',
-                        dest='artifacts',
+    parser.add_argument('artifacts',
                         nargs='+',
-                        required=True,
-                        help="The artifacts to deploy, in build order (e.g. --artifacts journey service_runner).")
+                        type=parse_artifact_identifier,
+                        metavar='artifact',
+                        help="The artifacts to deploy, in build order. Each one has the form "
+                             "<organization>-<artifact>-<version>, where the version is a tag of the GitHub "
+                             "repository, or <organization>-<artifact>-develop, which uses the develop branch.")
     parser.add_argument('--build-mode',
                         dest='build_mode',
                         choices=['debug', 'release'],
                         default='debug',
                         help="The mode used to build the artifacts. Defaults to debug.")
-    parser.add_argument('--organization',
-                        dest='organization',
-                        default='dansandu',
-                        help="The GitHub organization that owns the artifact repositories. Defaults to dansandu.")
     return parser.parse_args()
 
 
-def download_sources(organization: str, artifact: str, version: str, directory: str) -> str:
-    url = f'https://github.com/{organization}/{artifact}/archive/refs/tags/{version}.tar.gz'
+def download_sources(identifier: ArtifactIdentifier, directory: str) -> str:
+    url = identifier.archive_url
     response = requests.get(url, stream=True)
     if response.status_code != 200:
         raise DeployArtifactException(f"downloading {url} failed with status code {response.status_code}")
@@ -61,28 +59,30 @@ def download_sources(organization: str, artifact: str, version: str, directory: 
     return os.path.join(directory, entries[0])
 
 
-def deploy_artifact(organization: str, artifact: str, version: str, build_mode: str) -> None:
+def deploy_artifact(identifier: ArtifactIdentifier, build_mode: str) -> None:
     praline_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'praline.py')
     with tempfile.TemporaryDirectory() as directory:
-        project_directory = download_sources(organization, artifact, version, directory)
+        project_directory = download_sources(identifier, directory)
+        pralinefile = read_pralinefile(FileSystem(), os.path.join(project_directory, 'Pralinefile'))
+        verify_development_version(identifier, pralinefile)
         # The archive has no git history to verify.
         command = [sys.executable, praline_path, f'--mode={build_mode}', '--skip-release-verification', 'deploy',
                    '--overwrite']
         status = subprocess.run(command, cwd=project_directory).returncode
         if status != 0:
-            raise DeployArtifactException(f"building {artifact} {version} failed with status {status}")
+            raise DeployArtifactException(f"building {identifier} failed with status {status}")
 
 
-def deploy_artifacts(organization: str, artifacts: List[str], version: str, build_mode: str) -> None:
-    for artifact in artifacts:
-        print(f"Building {artifact} {version}", flush=True)
-        deploy_artifact(organization, artifact, version, build_mode)
+def deploy_artifacts(identifiers: List[ArtifactIdentifier], build_mode: str) -> None:
+    for identifier in identifiers:
+        print(f"Building {identifier}", flush=True)
+        deploy_artifact(identifier, build_mode)
 
 
 if __name__ == '__main__':
     try:
         arguments = get_arguments()
-        deploy_artifacts(arguments.organization, arguments.artifacts, arguments.version, arguments.build_mode)
+        deploy_artifacts(arguments.artifacts, arguments.build_mode)
     except DeployArtifactException as exception:
         print(f"error: {exception}", file=sys.stderr)
         exit(1)
