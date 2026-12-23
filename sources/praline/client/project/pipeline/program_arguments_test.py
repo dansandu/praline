@@ -5,6 +5,7 @@ from praline.client.project.pipeline.stage_definition import Stage
 from praline.client.project.pipeline.stage_registry import get_stages
 from praline.common import Architecture, Mode, Platform
 
+from io import StringIO
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -23,9 +24,18 @@ class ProgramArgumentsTest(TestCase):
         self.assertEqual(arguments['global']['mode'], Mode.release)
         self.assertTrue(arguments['byStage']['deploy']['overwrite'])
 
-    def test_skip_release_verification(self):
-        self.assertFalse(parse('package')['global']['skip_release_verification'])
-        self.assertTrue(parse('--skip-release-verification', 'package')['global']['skip_release_verification'])
+    def test_skipped_stages(self):
+        self.assertEqual(parse('package')['global']['skipped_stages'], [])
+        self.assertEqual(parse('--skip=test', 'package')['global']['skipped_stages'], ['test'])
+        self.assertEqual(parse('--skip=test,format', 'deploy')['global']['skipped_stages'], ['test', 'format'])
+        self.assertEqual(parse('--skip=test', '--skip=format', 'deploy')['global']['skipped_stages'],
+                         ['test', 'format'])
+
+    def test_stages_that_cannot_be_skipped(self):
+        for names in ['compile_main_sources', 'nonexistent', 'test,nonexistent', 'test,', '']:
+            with self.subTest(names=names), patch('sys.stderr', new_callable=StringIO) as error:
+                self.assertRaises(SystemExit, parse, f'--skip={names}', 'package')
+                self.assertIn('cannot be skipped (choose from format, test, verify_release_commits)', error.getvalue())
 
     def test_packages_command_without_filters(self):
         arguments = parse('packages')
@@ -61,7 +71,7 @@ class ProgramArgumentsTest(TestCase):
 
     def test_stage_named_like_packages_command(self):
         stage = Stage(name=packages_command, requirements=[], output=[], program_arguments=[], exposed=True,
-                      cacheable=True, invoker=lambda arguments: None)
+                      skippable=False, cacheable=True, invoker=lambda arguments: None)
 
         with patch('sys.argv', ['praline.py', packages_command]), self.assertRaises(CommandNameConflictException):
             get_program_arguments({packages_command: stage})

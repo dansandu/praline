@@ -38,13 +38,6 @@ def load_clang_format(arguments: StageArguments):
     configuration     = arguments.configuration
     resources         = arguments.resources
 
-    if arguments.skipOrExceptionIf(
-        arguments.program_arguments['global']['skip_formatting'],
-        "Cannot run tests because the skip-formatting flag was used"
-    ):
-        resources['clang_format_executable'] = None
-        return
-    
     if 'clang-format-executable-path' in configuration:
         clang_format_executable = configuration['clang-format-executable-path']
         if not file_system.is_file(clang_format_executable):

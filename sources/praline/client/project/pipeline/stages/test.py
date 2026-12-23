@@ -20,7 +20,8 @@ program_arguments = [
 @stage(
     requirements=['project_directories', 'test_service'],
     output=['tests_passed'],
-    exposed=True, 
+    exposed=True,
+    skippable=True,
     program_arguments=program_arguments
 )
 def test(arguments: StageArguments):
@@ -32,10 +33,6 @@ def test(arguments: StageArguments):
     service = resources['test_service']
 
     if any([
-        arguments.skipOrExceptionIf(
-            arguments.program_arguments['global']['skip_unit_tests'], 
-            "Cannot run tests because the skip-unit-tests flag was used"),
-        
         arguments.skipOrExceptionIf(
             service.executable_to_run == None, 
             "Cannot run tests because the test service executable is not set"),

@@ -112,21 +112,14 @@ def find_release_problems(git: Git, commits: List[Commit], versions: Dict[str, O
     return problems
 
 
-@stage(output=['release_commits_verified'], exposed=True, cacheable=False)
+@stage(output=['release_commits_verified'], exposed=True, skippable=True, cacheable=False)
 def verify_release_commits(arguments: StageArguments):
     resources = arguments.resources
-
-    if arguments.skipOrExceptionIf(
-        arguments.program_arguments['global']['skip_release_verification'],
-        "Cannot verify the release commits because the skip-release-verification flag was used"
-    ):
-        resources['release_commits_verified'] = False
-        return
 
     git = Git(arguments.file_system, arguments.project_structure.project_directory)
 
     def fail(reason: str):
-        raise ReleaseException(f"{reason}\nUse the --skip-release-verification flag to skip this verification.")
+        raise ReleaseException(f"{reason}\nUse the --skip=verify_release_commits flag to skip this verification.")
 
     with arguments.progress_bar_supplier.create(resolution=0):
         if not git.is_repository():

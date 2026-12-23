@@ -70,9 +70,6 @@ class TestStageTest(TestCase):
         program_arguments = {
             'byStage': {
                 'arguments': test_program_arguments
-            },
-            'global': {
-                'skip_unit_tests': False
             }
         }
 
