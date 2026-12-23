@@ -71,7 +71,8 @@ class ProgramArgumentsTest(TestCase):
 
     def test_stage_named_like_packages_command(self):
         stage = Stage(name=packages_command, requirements=[], output=[], program_arguments=[], exposed=True,
-                      skippable=False, cacheable=True, invoker=lambda arguments: None)
+                      skippable=False, cacheable=True, skip_reason=lambda arguments: None,
+                      invoker=lambda arguments: None)
 
         with patch('sys.argv', ['praline.py', packages_command]), self.assertRaises(CommandNameConflictException):
             get_program_arguments({packages_command: stage})

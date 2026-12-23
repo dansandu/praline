@@ -1,5 +1,13 @@
 from praline.client.project.pipeline.stage_definition import StageArguments, stage
 
+from typing import Optional
+
+
+def skip_reason(arguments: StageArguments) -> Optional[str]:
+    if arguments.resources['test_executable_source'] == None:
+        return "There is no test executable source to compile"
+    return None
+
 
 @stage(
     requirements=[
@@ -8,7 +16,8 @@ from praline.client.project.pipeline.stage_definition import StageArguments, sta
         'test_headers', 'test_farseer_cpp_headers', 
         'test_executable_source', 'formatted_sources',
     ],
-    output=['test_executable_object']
+    output=['test_executable_object'],
+    skip_reason=skip_reason
 )
 def compile_test_executable(arguments: StageArguments):
     resources = arguments.resources
@@ -21,13 +30,6 @@ def compile_test_executable(arguments: StageArguments):
     headers.extend(resources['test_headers'])
 
     test_executable_source = resources['test_executable_source']
-
-    if arguments.skipOrExceptionIf(
-        test_executable_source == None, 
-        "There is no test executable source to compile"
-    ):
-        resources['test_executable_object'] = None
-        return
 
     objects = arguments.compiler.compile_sources_using_cache(
         headers, [test_executable_source], arguments.cache, 

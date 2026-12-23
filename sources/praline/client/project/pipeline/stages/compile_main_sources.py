@@ -22,9 +22,5 @@ def compile_main_sources(arguments: StageArguments):
     sources.extend(resources['main_farseer_cpp_sources'])
     sources.extend(resources['main_sources'])
 
-    if arguments.skipOrExceptionIf(len(sources) == 0, "There are no main source files the compile"):
-        resources['main_objects'] = []
-        return
-
     resources['main_objects'] = arguments.compiler.compile_sources_using_cache(
         headers, sources, arguments.cache, arguments.progress_bar_supplier, main_sources=True)

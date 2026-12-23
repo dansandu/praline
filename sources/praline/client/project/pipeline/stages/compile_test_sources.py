@@ -25,9 +25,5 @@ def compile_test_sources(arguments: StageArguments):
     sources.extend(resources['test_farseer_cpp_sources'])
     sources.extend(resources['test_sources'])
 
-    if arguments.skipOrExceptionIf(len(sources) == 0, "There are no test source files the compile"):
-        resources['test_objects'] = []
-        return
-
     resources['test_objects'] = arguments.compiler.compile_sources_using_cache(
         headers, sources, arguments.cache, arguments.progress_bar_supplier, main_sources=False)

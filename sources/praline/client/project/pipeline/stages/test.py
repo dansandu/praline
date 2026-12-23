@@ -2,6 +2,7 @@ from praline.client.project.pipeline.stage_definition import StageArguments, sta
 from praline.common.exception import TestProcessExecutionException, ProcessExecutionException
 
 from argparse import REMAINDER
+from typing import Optional
 
 
 program_arguments = [
@@ -17,12 +18,24 @@ program_arguments = [
 ]
 
 
+def skip_reason(arguments: StageArguments) -> Optional[str]:
+    service = arguments.resources['test_service']
+    if service.executable_to_run == None:
+        return "Cannot run tests because the test service executable is not set"
+    if service.library_to_load == None:
+        return "Cannot run tests because the test service library is not set"
+    if service.service_name == None:
+        return "Cannot run tests because the test service name is not set"
+    return None
+
+
 @stage(
     requirements=['project_directories', 'test_service'],
     output=['tests_passed'],
     exposed=True,
     skippable=True,
-    program_arguments=program_arguments
+    program_arguments=program_arguments,
+    skip_reason=skip_reason
 )
 def test(arguments: StageArguments):
     file_system       = arguments.file_system
@@ -31,22 +44,6 @@ def test(arguments: StageArguments):
     program_arguments = arguments.program_arguments
 
     service = resources['test_service']
-
-    if any([
-        arguments.skipOrExceptionIf(
-            service.executable_to_run == None, 
-            "Cannot run tests because the test service executable is not set"),
-
-        arguments.skipOrExceptionIf(
-            service.library_to_load == None, 
-            "Cannot run tests because the test service library is not set"),
-
-        arguments.skipOrExceptionIf(
-            service.service_name == None, 
-            "Cannot run tests because the test service name is not set"),
-    ]):
-        resources['tests_passed'] = False
-        return
 
     try:
         file_system.execute_and_fail_on_bad_return(
