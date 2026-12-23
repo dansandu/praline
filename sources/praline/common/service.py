@@ -6,8 +6,7 @@ from typing import List
 
 def artifact_prefix_matches_path(artifact_prefix: ArtifactPrefix, path: str):
     base = basename(path)
-    stem = get_path_without_extension(get_path_without_extension(base))
-    scope = 'test' if stem == 'test' else 'main'
+    scope = 'test' if get_path_without_extension(base).endswith('.test') else 'main'
     return base.startswith(artifact_prefix.prefix) and scope == artifact_prefix.scope
 
 
