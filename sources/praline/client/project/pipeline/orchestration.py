@@ -98,7 +98,6 @@ def invoke_stage(
             with FileCache(file_system, cache_path, stage.cacheable) as cache:
                 cache[stage_name] = stage_cache = cache.get(stage_name, {})
                 arguments = StageArguments(
-                    is_target_stage=(target_stage == stage_name),
                     file_system=file_system,
                     configuration=configuration,
                     program_arguments=stage_program_arguments,
@@ -110,7 +109,15 @@ def invoke_stage(
                     cache=stage_cache,
                     progress_bar_supplier=progress_bar_supplier
                 )
-                stage.invoker(arguments)
+                skip_reason = stage.skip_reason(arguments)
+                if skip_reason is None:
+                    stage.invoker(arguments)
+                elif stage_name == target_stage:
+                    raise DirectUserMessageException(skip_reason)
+                else:
+                    logger.debug(f"Skipping stage '{stage_name}': {skip_reason}")
+                    for resource in stage.output:
+                        stage_resources[resource] = None
             
             global_resources.update(stage_resources.resources)
         

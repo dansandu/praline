@@ -2,6 +2,7 @@ from praline.client.project.pipeline.stage_definition import StageArguments, sta
 from praline.common.exception import MainProcessExecutionException, ProcessExecutionException
 
 from argparse import REMAINDER
+from typing import Optional
 
 
 program_arguments = [
@@ -17,10 +18,17 @@ program_arguments = [
 ]
 
 
+def skip_reason(arguments: StageArguments) -> Optional[str]:
+    if arguments.resources['main_executable'] == None:
+        return "Artifact is not executable"
+    return None
+
+
 @stage(
     requirements=['project_directories', 'main_executable', 'tests_passed'],
     exposed=True, 
-    program_arguments=program_arguments
+    program_arguments=program_arguments,
+    skip_reason=skip_reason
 )
 def main(arguments: StageArguments):
     file_system       = arguments.file_system 
@@ -29,9 +37,6 @@ def main(arguments: StageArguments):
     program_arguments = arguments.program_arguments['byStage']['arguments']
 
     main_executable = resources['main_executable']
-
-    if arguments.skipOrExceptionIf(main_executable == None, "Artifact is not executable"):
-        return
 
     try:
         file_system.execute_and_fail_on_bad_return(

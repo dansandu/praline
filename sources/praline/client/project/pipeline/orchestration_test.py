@@ -15,7 +15,8 @@ class OrchestrationTest(TestCase):
     def setUp(self):
         self.program_arguments = {'global': {'skipped_stages': []}, 'byStage': {}}
 
-    def create_stage(self, name, requirements, output, exposed=False, cacheable=False, invoker=lambda _: None):
+    def create_stage(self, name, requirements, output, exposed=False, cacheable=False, invoker=lambda _: None,
+                     skip_reason=lambda _: None):
         return Stage(
             name=name,
             requirements=requirements,
@@ -24,6 +25,7 @@ class OrchestrationTest(TestCase):
             exposed=exposed,
             skippable=False,
             cacheable=cacheable,
+            skip_reason=skip_reason,
             invoker=invoker
         )
 
@@ -228,6 +230,47 @@ class OrchestrationTest(TestCase):
 
         self.assertEqual(invoked, ['A'])
         self.assertEqual(pickle.loads(file_system.files[cache_path]), {'A': {}, 'B': {'b': 'cached'}})
+
+    def invoke_stage_with_skip_reason(self, target_stage: str):
+        def ai(arguments: StageArguments):
+            self.assertIsNone(arguments.resources['b'])
+            self.assertIsNone(arguments.resources['x'])
+            arguments.resources['a'] = 'a_value'
+            self.invoked.append('A')
+
+        def bi(arguments: StageArguments):
+            self.fail("stage B shouldn't be invoked")
+
+        def ci(arguments: StageArguments):
+            arguments.resources['c'] = 'c_value'
+            self.invoked.append('C')
+
+        self.invoked = []
+
+        stages = {
+            'A': self.create_stage('A', ['b', 'x'],      ['a'], invoker=ai),
+            'B': self.create_stage('B',      ['c'], ['b', 'x'], invoker=bi,
+                                   skip_reason=lambda arguments: f"c is {arguments.resources['c']}"),
+            'C': self.create_stage('C',         [],      ['c'], invoker=ci),
+        }
+
+        project_structure = ProjectStructure('project', 'org', 'art')
+
+        file_system = FileSystemMock({project_structure.project_directory},
+                                     working_directory=project_structure.project_directory)
+
+        invoke_stage(file_system, None, self.program_arguments, None, project_structure, None, None, target_stage,
+                     stages)
+
+    def test_invoke_stage_with_skip_reason(self):
+        self.invoke_stage_with_skip_reason('A')
+
+        self.assertEqual(self.invoked, ['C', 'A'])
+
+    def test_invoke_target_stage_with_skip_reason(self):
+        self.assertRaisesRegex(DirectUserMessageException, 'c is c_value', self.invoke_stage_with_skip_reason, 'B')
+
+        self.assertEqual(self.invoked, ['C'])
 
     def test_invoke_stage_with_cycles(self):
         #

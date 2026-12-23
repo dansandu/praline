@@ -1,12 +1,21 @@
 from praline.client.project.pipeline.stage_definition import StageArguments, stage
 
+from typing import Optional
+
+
+def skip_reason(arguments: StageArguments) -> Optional[str]:
+    if len(arguments.resources['test_objects']) == 0:
+        return "There are no test object files to link into a library"
+    return None
+
 
 @stage(
     requirements=[
         'project_directories', 'external_libraries', 'external_libraries_interfaces',
         'main_objects', 'test_objects',
     ],
-    output=['test_library', 'test_library_interface', 'test_library_symbols_table']
+    output=['test_library', 'test_library_interface', 'test_library_symbols_table'],
+    skip_reason=skip_reason
 )
 def link_test_library(arguments: StageArguments):
     compiler          = arguments.compiler
@@ -17,15 +26,6 @@ def link_test_library(arguments: StageArguments):
     test_objects                  = resources['test_objects']
     external_libraries            = resources['external_libraries']
     external_libraries_interfaces = resources['external_libraries_interfaces']
-
-    if arguments.skipOrExceptionIf(
-        len(test_objects) == 0, 
-        "There are no main object files to link into a library"
-    ):
-        resources['test_library'] = None
-        resources['test_library_interface'] = None
-        resources['test_library_symbols_table'] = None
-        return
 
     objects = main_objects + test_objects
 

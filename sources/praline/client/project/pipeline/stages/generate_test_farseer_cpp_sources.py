@@ -30,10 +30,7 @@ def generate_test_farseer_cpp_sources(arguments: StageArguments):
     resources['test_farseer_cpp_headers'] = farseer_cpp_headers = []
     resources['test_farseer_cpp_sources'] = farseer_cpp_sources = []
 
-    if arguments.skipOrExceptionIf(
-        len(farseer_sources) == 0,
-        "There are no test farseer source files the compile"
-    ):
+    if len(farseer_sources) == 0:
         return
 
     if artifact_manifest.main_service.executable_to_run == None:

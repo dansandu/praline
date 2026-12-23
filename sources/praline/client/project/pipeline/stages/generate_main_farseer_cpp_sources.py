@@ -24,10 +24,7 @@ def generate_main_farseer_cpp_sources(arguments: StageArguments):
     resources['main_farseer_cpp_headers'] = farseer_cpp_headers = []
     resources['main_farseer_cpp_sources'] = farseer_cpp_sources = []
 
-    if arguments.skipOrExceptionIf(
-        len(farseer_sources) == 0,
-        "There are no main farseer source files the compile"
-    ):
+    if len(farseer_sources) == 0:
         return
 
     if artifact_manifest.main_service.executable_to_run == None:
