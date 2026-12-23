@@ -40,6 +40,10 @@ class ClangFormatConfigurationException(DirectUserMessageException):
     pass
 
 
+class GitException(DirectUserMessageException):
+    pass
+
+
 class ReleaseException(DirectUserMessageException):
     pass
 

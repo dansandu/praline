@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 from praline.client.release import make_release
 from praline.common.configuration import read_configuration
-from praline.common.exception import ReleaseException
+from praline.common.exception import GitException, ReleaseException
 from praline.common.file_system import FileSystem, directory_name, join
 from praline.common.logging_configuration import configure_logging
 
@@ -60,7 +60,7 @@ if __name__ == '__main__':
 
         print(f"Released version {release.release_version} on branch '{release.branch}' and set the next "
               f"version to {release.next_version}. Push the branch with: git push origin {release.branch}")
-    except ReleaseException as exception:
+    except (GitException, ReleaseException) as exception:
         print(f"error: {exception}", file=sys.stderr)
         exit(1)
     except KeyboardInterrupt:
