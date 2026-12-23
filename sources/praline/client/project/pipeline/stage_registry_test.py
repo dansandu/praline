@@ -1,3 +1,4 @@
+from praline.client.project.pipeline.orchestration import create_pipeline
 from praline.client.project.pipeline.stage_registry import get_stages
 
 from unittest import TestCase
@@ -27,6 +28,7 @@ class StageRegistryTest(TestCase):
             'pull_dependencies', 
             'setup_project', 
             'test', 
+            'verify_release_commits',
         }
 
         stages = get_stages()
@@ -34,3 +36,8 @@ class StageRegistryTest(TestCase):
         actual_stages = set(stages.keys())
 
         self.assertEqual(actual_stages, expected_stages)
+
+    def test_release_commits_are_verified_before_project_setup(self):
+        pipeline = create_pipeline('package', get_stages())
+
+        self.assertEqual(pipeline[:2], ['verify_release_commits', 'setup_project'])

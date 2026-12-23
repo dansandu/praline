@@ -79,6 +79,13 @@ def get_program_arguments(stages: Dict[str, Stage]) -> Dict[str, Any]:
                 'help'  : 'Skip code formatting. Not recommended!'
             },
             {
+                'name'  : '--skip-release-verification',
+                'dest'  : 'skip_release_verification',
+                'action': 'store_true',
+                'help'  : 'Skip verifying the release commits on the develop branch. Needed for projects without a ' +
+                    'git history.'
+            },
+            {
                 'name'   : '--artifact-type',
                 'dest'   : 'artifact_type',
                 'type'   : ArtifactType,

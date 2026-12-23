@@ -20,6 +20,7 @@ from praline.client.project.pipeline.stages.package import package
 from praline.client.project.pipeline.stages.pull_dependencies import pull_dependencies
 from praline.client.project.pipeline.stages.setup_project import setup_project
 from praline.client.project.pipeline.stages.test import test
+from praline.client.project.pipeline.stages.verify_release_commits import verify_release_commits
 from praline.common.exception import StageNameConflictException
 
 from typing import Dict
@@ -48,6 +49,7 @@ def get_stages() -> Dict[str, Stage]:
         pull_dependencies,
         setup_project,
         test,
+        verify_release_commits,
     ]
     stages = {}
     for function in stage_functions:

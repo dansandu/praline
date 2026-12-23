@@ -13,7 +13,7 @@ def check_unique(file_system: FileSystem, root: str, organization: str, artifact
             f"Directory '{join(root, organization)}' must only contain the '{artifact}'  artifact directory")
 
 
-@stage(output=['project_directories'])
+@stage(requirements=['release_commits_verified'], output=['project_directories'])
 def setup_project(arguments: StageArguments):
     file_system       = arguments.file_system
     project_structure = arguments.project_structure

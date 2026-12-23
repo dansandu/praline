@@ -65,7 +65,9 @@ def deploy_artifact(organization: str, artifact: str, version: str, build_mode: 
     praline_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'praline.py')
     with tempfile.TemporaryDirectory() as directory:
         project_directory = download_sources(organization, artifact, version, directory)
-        command = [sys.executable, praline_path, f'--mode={build_mode}', 'deploy', '--overwrite']
+        # The archive has no git history to verify.
+        command = [sys.executable, praline_path, f'--mode={build_mode}', '--skip-release-verification', 'deploy',
+                   '--overwrite']
         status = subprocess.run(command, cwd=project_directory).returncode
         if status != 0:
             raise DeployArtifactException(f"building {artifact} {version} failed with status {status}")

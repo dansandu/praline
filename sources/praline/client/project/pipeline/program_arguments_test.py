@@ -23,6 +23,10 @@ class ProgramArgumentsTest(TestCase):
         self.assertEqual(arguments['global']['mode'], Mode.release)
         self.assertTrue(arguments['byStage']['deploy']['overwrite'])
 
+    def test_skip_release_verification(self):
+        self.assertFalse(parse('package')['global']['skip_release_verification'])
+        self.assertTrue(parse('--skip-release-verification', 'package')['global']['skip_release_verification'])
+
     def test_packages_command_without_filters(self):
         arguments = parse('packages')
 
