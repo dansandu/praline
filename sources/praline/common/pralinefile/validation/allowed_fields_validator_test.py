@@ -9,7 +9,7 @@ class AllowedFieldsValidatorTest(TestCase):
             'organization': 'candyco',
             'artifact': 'chocolaterie',
             'platforms': ['darwin', 'linux'],
-            'modes': ['debug', 'release'],
+            'build_modes': ['debug', 'release'],
             'dependencies': [
                 {
                     'organization': 'candy',

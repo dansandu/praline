@@ -1,5 +1,5 @@
 from praline.common import (
-    ArtifactManifest, ArtifactPrefix, CompilerType, ExportedSymbols, Mode, Platform,
+    ArtifactManifest, ArtifactPrefix, CompilerType, ExportedSymbols, BuildMode, Platform,
     get_project_building_macro,
 )
 from praline.common.project_structure import ProjectStructure
@@ -69,12 +69,12 @@ class ClangCompilingStrategy(ICompilingStrategy):
             f'-DPRALINE_PROJECT_ROOT="{normalized_project_root}"',
         ]
 
-        if artifact_manifest.mode == Mode.debug:
+        if artifact_manifest.build_mode == BuildMode.debug:
             self.flags.extend(['-g', '-DDEBUG'])
-        elif artifact_manifest.mode == Mode.release:
+        elif artifact_manifest.build_mode == BuildMode.release:
             self.flags.extend(['-O3', '-DNDEBUG'])
         else:
-            raise CompilerInstantiationException(f"Unrecognized mode '{artifact_manifest.mode}'")
+            raise CompilerInstantiationException(f"Unrecognized build mode '{artifact_manifest.build_mode}'")
 
         if artifact_manifest.platform != Platform.darwin:
             raise CompilerInstantiationException(

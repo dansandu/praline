@@ -1,6 +1,6 @@
 from argparse import ArgumentParser, ArgumentTypeError
 from praline.client.project.pipeline.stage_definition import Stage
-from praline.common import Architecture, ArtifactType, CompilerType, ExportedSymbols, Mode, Platform
+from praline.common import Architecture, ArtifactType, CompilerType, ExportedSymbols, BuildMode, Platform
 from typing import Any, Dict, List
 
 
@@ -49,12 +49,12 @@ packages_program_arguments = [
         'help'   : "List only the packages built with the given compiler."
     },
     {
-        'name'   : '--mode',
-        'dest'   : 'package_mode',
-        'field'  : 'mode',
-        'type'   : Mode,
-        'choices': list(Mode),
-        'help'   : "List only the packages built in the given mode."
+        'name'   : '--build-mode',
+        'dest'   : 'package_build_mode',
+        'field'  : 'build_mode',
+        'type'   : BuildMode,
+        'choices': list(BuildMode),
+        'help'   : "List only the packages built in the given build mode."
     },
 ]
 
@@ -96,12 +96,12 @@ def get_program_arguments(stages: Dict[str, Stage]) -> Dict[str, Any]:
                     "Pralinefile artifact_type."
             },
             {
-                'name'   : '--mode',
-                'dest'   : 'mode',
-                'type'   : Mode,
-                'choices': list(Mode),
+                'name'   : '--build-mode',
+                'dest'   : 'build_mode',
+                'type'   : BuildMode,
+                'choices': list(BuildMode),
                 'help'  : "The debug mode generates debug symbols but doesn't optimize the code. The release mode " +
-                    "doesn't generate debug symbols but does optimize the code. Overrides Pralinefile mode."
+                    "doesn't generate debug symbols but does optimize the code. Overrides Pralinefile build_modes."
             },
             {
                 'name'   : '--architecture',

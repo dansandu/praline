@@ -2,7 +2,7 @@ from praline.client.project.pipeline.stage_resources import StageResources
 from praline.client.project.pipeline.stages.test import test
 from praline.client.project.pipeline.stage_definition import StageArguments
 from praline.common import (Architecture, ArtifactManifest, ArtifactType, ArtifactVersion, 
-                            CompilerType, ExportedSymbols, Mode, Platform, ArtifactDependency,
+                            CompilerType, ExportedSymbols, BuildMode, Platform, ArtifactDependency,
                             DependencyScope, ServiceConfiguration)
 from praline.common.project_structure import ProjectStructure
 from praline.common.testing.file_system_mock import FileSystemMock
@@ -27,7 +27,7 @@ class TestStageTest(TestCase):
             organization='org',
             artifact='art',
             version=ArtifactVersion.from_string('0.0.0.SNAPSHOT'),
-            mode=Mode.debug,
+            build_mode=BuildMode.debug,
             architecture=Architecture.arm,
             platform=Platform.linux,
             compiler=CompilerType.gcc,

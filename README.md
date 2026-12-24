@@ -65,11 +65,11 @@ The `deploy` stage packages the project and pushes the package to the remote rep
 ## Listing packages
 
 ```bash
-praline.py packages --organization my_organization --mode release
+praline.py packages --organization my_organization --build-mode release
 ```
-The `packages` command prints the packages in the remote repository, one per line, sorted by name and then by version. It doesn't need a Pralinefile, so it can run in any directory. The list can be narrowed with the `--organization`, `--artifact`, `--architecture`, `--platform`, `--compiler` and `--mode` filters, which must be given after `packages`.
+The `packages` command prints the packages in the remote repository, one per line, sorted by name and then by version. It doesn't need a Pralinefile, so it can run in any directory. The list can be narrowed with the `--organization`, `--artifact`, `--architecture`, `--platform`, `--compiler` and `--build-mode` filters, which must be given after `packages`.
 
 ```bash
 praline_deploy_artifacts.py dansandu-journey-2.0.0 dansandu-service_runner-develop --build-mode=release
 ```
-The script downloads each artifact from GitHub, then builds and deploys it with `praline.py --mode=release --skip=verify_release_commits deploy --overwrite`. Each artifact has the form `<organization>-<artifact>-<version>`, which downloads the tag of a release version, or `<organization>-<artifact>-develop`, which downloads the `develop` branch and requires its version to be a snapshot. Artifacts are built in the given order, so each artifact must come after its dependencies. The build mode can be `debug` (the default) or `release`. The script stops at the first artifact that fails.
+The script downloads each artifact from GitHub, then builds and deploys it with `praline.py --build-mode=release --skip=verify_release_commits deploy --overwrite`. Each artifact has the form `<organization>-<artifact>-<version>`, which downloads the tag of a release version, or `<organization>-<artifact>-develop`, which downloads the `develop` branch and requires its version to be a snapshot. Artifacts are built in the given order, so each artifact must come after its dependencies. The build mode can be `debug` (the default) or `release`. The script stops at the first artifact that fails.

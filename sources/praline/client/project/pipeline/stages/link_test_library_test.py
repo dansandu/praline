@@ -2,7 +2,7 @@ from praline.client.project.pipeline.stage_resources import StageResources
 from praline.client.project.pipeline.stage_definition import StageArguments
 from praline.client.project.pipeline.stages.link_test_library import link_test_library
 from praline.common import (Architecture, ArtifactManifest, ArtifactType, ArtifactVersion, 
-                            CompilerType, ExportedSymbols, Mode, Platform)
+                            CompilerType, ExportedSymbols, BuildMode, Platform)
 from praline.common.progress_bar import ProgressBarSupplier
 from praline.common.project_structure import ProjectStructure
 
@@ -54,7 +54,7 @@ class LinkTestLibraryStageTest(TestCase):
             organization='org',
             artifact='art',
             version=ArtifactVersion.from_string('1.3.0'),
-            mode=Mode.debug,
+            build_mode=BuildMode.debug,
             architecture=Architecture.arm,
             platform=Platform.linux,
             compiler=CompilerType.gcc,

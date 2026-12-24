@@ -66,8 +66,8 @@ def deploy_artifact(identifier: ArtifactIdentifier, build_mode: str) -> None:
         pralinefile = read_pralinefile(FileSystem(), os.path.join(project_directory, 'Pralinefile'))
         verify_development_version(identifier, pralinefile)
         # The archive has no git history to verify.
-        command = [sys.executable, praline_path, f'--mode={build_mode}', '--skip=verify_release_commits', 'deploy',
-                   '--overwrite']
+        command = [sys.executable, praline_path, f'--build-mode={build_mode}', '--skip=verify_release_commits',
+                   'deploy', '--overwrite']
         status = subprocess.run(command, cwd=project_directory).returncode
         if status != 0:
             raise DeployArtifactException(f"building {identifier} failed with status {status}")

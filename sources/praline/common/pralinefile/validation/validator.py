@@ -3,10 +3,10 @@ from praline.common.pralinefile.validation.allowed_fields_validator import valid
 from praline.common.pralinefile.validation.architectures_validator import validate_architecture
 from praline.common.pralinefile.validation.artifact_type_validator import validate_artifact_type
 from praline.common.pralinefile.validation.artifact_validator import validate_artifact
+from praline.common.pralinefile.validation.build_modes_validator import validate_build_modes
 from praline.common.pralinefile.validation.compilers_validator import validate_compilers
 from praline.common.pralinefile.validation.exported_symbols_validator import validate_exported_symbols
 from praline.common.pralinefile.validation.main_service_validator import validate_main_service
-from praline.common.pralinefile.validation.modes_validator import validate_mode
 from praline.common.pralinefile.validation.organization_validator import validate_organization
 from praline.common.pralinefile.validation.platforms_validator import validate_platforms
 from praline.common.pralinefile.validation.scope_validator import validate_scope
@@ -23,10 +23,10 @@ def get_validators() -> List[Callable[[Dict[str, Any]], None]]:
         validate_architecture,
         validate_artifact_type,
         validate_artifact,
+        validate_build_modes,
         validate_compilers,
         validate_exported_symbols,
         validate_main_service,
-        validate_mode,
         validate_organization,
         validate_platforms,
         validate_scope,
