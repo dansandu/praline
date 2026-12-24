@@ -2,7 +2,7 @@ from praline.client.project.pipeline.stage_resources import DeclaredResourceNotS
 from praline.client.project.pipeline.stages.setup_project import setup_project, IllformedProjectException
 from praline.client.project.pipeline.stage_definition import StageArguments
 from praline.common import (Architecture, ArtifactManifest, ArtifactType, ArtifactVersion, 
-                            CompilerType, ExportedSymbols, Mode, Platform)
+                            CompilerType, ExportedSymbols, BuildMode, Platform)
 from praline.common.project_structure import ProjectStructure
 from praline.common.testing.file_system_mock import FileSystemMock
 
@@ -19,7 +19,7 @@ class SetupProjectStageTest(TestCase):
             organization=organization,
             artifact=artifact,
             version=ArtifactVersion.from_string('0.0.0'),
-            mode=Mode.debug,
+            build_mode=BuildMode.debug,
             architecture=Architecture.arm,
             platform=Platform.linux,
             compiler=CompilerType.gcc,

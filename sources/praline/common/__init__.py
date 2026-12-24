@@ -52,7 +52,7 @@ class CompilerType(StrEnum):
     msvc     = auto()
 
 
-class Mode(StrEnum):
+class BuildMode(StrEnum):
     debug   = auto()
     release = auto()
 
@@ -126,7 +126,7 @@ package_name_pattern = re.compile(
     f"(?P<architecture>{'|'.join(Architecture)})-"
     f"(?P<platform>{'|'.join(Platform)})-"
     f"(?P<compiler>{'|'.join(CompilerType)})-"
-    f"(?P<mode>{'|'.join(Mode)})-"
+    f"(?P<build_mode>{'|'.join(BuildMode)})-"
     fr"(?P<major>{number_regex})\."
     fr"(?P<minor>{number_regex})\."
     fr"(?P<patch>{number_regex})(?P<snapshot>.SNAPSHOT\d{{{snapshot_timestamp_length}}})?\.tar\.gz"
@@ -232,7 +232,7 @@ class ArtifactManifest:
     organization: str
     artifact: str
     version: ArtifactVersion
-    mode: Mode
+    build_mode: BuildMode
     architecture: Architecture
     platform: Platform
     compiler: CompilerType
@@ -248,7 +248,7 @@ class ArtifactManifest:
         target  = dependency       if dependency != None       else self
         version = override_version if override_version != None else target.version
         return (f"{target.organization}-{target.artifact}-{self.architecture}-{self.platform}-{self.compiler}-"
-                f"{self.mode}-{version}")
+                f"{self.build_mode}-{version}")
 
     def get_package_file_name(self) -> str:
         return self.get_artifact_identifier() + package_extension
@@ -266,7 +266,7 @@ class ArtifactManifest:
 
     def is_compatible(self, other) -> bool:
         return (
-            self.mode == other.mode and
+            self.build_mode == other.build_mode and
             self.architecture == other.architecture and
             self.platform == other.platform and
             self.compiler == other.compiler

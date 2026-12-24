@@ -8,7 +8,7 @@ allowed_fields = [
     'version', 
     'platforms', 
     'architectures', 
-    'modes',
+    'build_modes',
     'compilers',
     'exported_symbols',
     'artifact_type',

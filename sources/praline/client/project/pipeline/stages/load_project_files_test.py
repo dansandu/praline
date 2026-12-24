@@ -2,7 +2,7 @@ from praline.client.project.pipeline.stage_resources import StageResources
 from praline.client.project.pipeline.stage_definition import StageArguments
 from praline.client.project.pipeline.stages.load_project_files import load_project_files, main_executable_source_contents
 from praline.common import (Architecture, ArtifactManifest, ArtifactType, ArtifactVersion, 
-                            CompilerType, ExportedSymbols, Mode, Platform, executable_source_file_name)
+                            CompilerType, ExportedSymbols, BuildMode, Platform, executable_source_file_name)
 from praline.common.project_structure import ProjectStructure
 from praline.common.testing.file_system_mock import FileSystemMock
 
@@ -16,7 +16,7 @@ class LoadMainSourcesStageTest(TestCase):
             organization='org',
             artifact='art',
             version=ArtifactVersion.from_string('0.0.0.SNAPSHOT'),
-            mode=Mode.debug,
+            build_mode=BuildMode.debug,
             architecture=Architecture.arm,
             platform=Platform.linux,
             compiler=CompilerType.gcc,
@@ -103,7 +103,7 @@ class LoadMainSourcesStageTest(TestCase):
             organization='org',
             artifact='art',
             version=ArtifactVersion.from_string('0.0.0.SNAPSHOT'),
-            mode=Mode.debug,
+            build_mode=BuildMode.debug,
             architecture=Architecture.arm,
             platform=Platform.linux,
             compiler=CompilerType.gcc,

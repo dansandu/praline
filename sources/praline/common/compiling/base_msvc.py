@@ -1,5 +1,5 @@
 from praline.common import (
-    Architecture, ArtifactManifest, ArtifactPrefix, ExportedSymbols, Mode, Platform,
+    Architecture, ArtifactManifest, ArtifactPrefix, ExportedSymbols, BuildMode, Platform,
     get_project_building_macro, get_project_export_macro
 )
 from praline.common.project_structure import ProjectStructure
@@ -107,14 +107,14 @@ class BaseMsvcCompilingStrategy(ICompilingStrategy):
             'odbc32.lib', 'odbccp32.lib', 'ws2_32.lib', 'ntdll.lib',
         ]
 
-        if artifact_manifest.mode == Mode.debug:
+        if artifact_manifest.build_mode == BuildMode.debug:
             self.compiler_flags.extend(['/MDd', '/RTC1', '/Z7', '/Od', '/D_DEBUG'])
             self.linker_flags.extend(['/DEBUG:FULL'])
-        elif artifact_manifest.mode == Mode.release:
+        elif artifact_manifest.build_mode == BuildMode.release:
             self.compiler_flags.extend(['/MD', '/O2', '/DNDEBUG'])
             self.linker_flags.extend(['/DEBUG:NONE'])
         else:
-            raise CompilerInstantiationException(f"Unrecognized mode '{self.mode}'")
+            raise CompilerInstantiationException(f"Unrecognized build mode '{artifact_manifest.build_mode}'")
 
         if artifact_manifest.platform != Platform.windows:
             raise CompilerInstantiationException(

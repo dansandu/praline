@@ -88,8 +88,8 @@ def get_packages_from_directory(file_system: FileSystem, directory: str) -> List
 
 
 def filter_packages(packages: List[str], filters: Dict[str, Optional[str]]) -> List[str]:
-    """Returns the packages whose name fields (e.g. organization, artifact or mode) equal the values of the filters,
-    ignoring the filters without a value. The packages are sorted by identifier, then by version."""
+    """Returns the packages whose name fields (e.g. organization, artifact or build_mode) equal the values of the
+    filters, ignoring the filters without a value. The packages are sorted by identifier, then by version."""
     def matches(package: str) -> bool:
         match = package_name_pattern.fullmatch(package)
         return match is not None and all(match[field] == value for field, value in filters.items() if value is not None)

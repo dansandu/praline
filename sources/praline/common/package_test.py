@@ -1,5 +1,5 @@
 from praline.common import (Architecture, ArtifactManifest, ArtifactVersion, ArtifactType, ArtifactDependency, 
-                            CompilerType, ExportedSymbols, Mode, DependencyScope, DependencyVersion, Platform)
+                            CompilerType, ExportedSymbols, BuildMode, DependencyScope, DependencyVersion, Platform)
 from praline.common.package import (ArtifactCyclicDependenciesError, InvalidManifestFileError,
                                     UnsatisfiableArtifactDependenciesError, UnsatisfiableArtifactDependencyError,
                                     filter_packages, get_matching_package, read_artifact_manifest,
@@ -26,7 +26,7 @@ class PackageTest(TestCase):
             organization='org',
             artifact='art',
             version=ArtifactVersion.from_string('7.5.2'),
-            mode=Mode.debug,
+            build_mode=BuildMode.debug,
             architecture=Architecture.x64,
             platform=Platform.linux,
             compiler=CompilerType.gcc,
@@ -59,7 +59,7 @@ class PackageTest(TestCase):
             organization='org',
             artifact='art',
             version=ArtifactVersion.from_string('7.5.2'),
-            mode=Mode.debug,
+            build_mode=BuildMode.debug,
             architecture=Architecture.x64,
             platform=Platform.linux,
             compiler=CompilerType.gcc,
@@ -189,11 +189,11 @@ class PackageTest(TestCase):
                 ]
             ),
             (
-                {'organization': 'or2', 'artifact': None, 'mode': None},
+                {'organization': 'or2', 'artifact': None, 'build_mode': None},
                 ['or2-art-x64-linux-gcc-debug-1.0.0.tar.gz']
             ),
             (
-                {'organization': 'org', 'artifact': 'art', 'mode': Mode.debug, 'platform': Platform.linux},
+                {'organization': 'org', 'artifact': 'art', 'build_mode': BuildMode.debug, 'platform': Platform.linux},
                 [
                     'org-art-x64-linux-gcc-debug-2.0.0.SNAPSHOT20230120115015006.tar.gz',
                     'org-art-x64-linux-gcc-debug-2.0.0.tar.gz',
@@ -205,7 +205,7 @@ class PackageTest(TestCase):
                 ['org-ar2-arm-linux-clang-debug-1.0.0.tar.gz']
             ),
             (
-                {'compiler': CompilerType.msvc, 'mode': Mode.release},
+                {'compiler': CompilerType.msvc, 'build_mode': BuildMode.release},
                 []
             ),
         ]
@@ -218,7 +218,7 @@ class PackageTest(TestCase):
             organization='org',
             artifact='art',
             version=ArtifactVersion.from_string('7.5.2'),
-            mode=Mode.debug,
+            build_mode=BuildMode.debug,
             architecture=Architecture.x64,
             platform=Platform.linux,
             compiler=CompilerType.gcc,
@@ -264,7 +264,7 @@ def create_manifest(artifact: str, version: str, dependencies: List[Tuple[str, s
         organization='org',
         artifact=artifact,
         version=ArtifactVersion.from_string(version),
-        mode=Mode.debug,
+        build_mode=BuildMode.debug,
         architecture=Architecture.x64,
         platform=Platform.linux,
         compiler=CompilerType.gcc,

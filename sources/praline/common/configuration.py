@@ -29,9 +29,9 @@ def get_compiler(
     artifact     = pralinefile['artifact']
     version      = pralinefile['version']
 
-    mode = program_arguments['global']['mode']
-    if mode == None:
-        mode = pralinefile['modes'][0]
+    build_mode = program_arguments['global']['build_mode']
+    if build_mode == None:
+        build_mode = pralinefile['build_modes'][0]
 
     architecture = program_arguments['global']['architecture']
     if architecture == None:
@@ -91,7 +91,7 @@ def get_compiler(
         organization=organization,
         artifact=artifact,
         version=version,
-        mode=mode,
+        build_mode=build_mode,
         architecture=architecture,
         platform=platform,
         compiler=None,

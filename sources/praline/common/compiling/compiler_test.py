@@ -1,5 +1,5 @@
 from praline.common import (Architecture, ArtifactManifest, ArtifactPrefix, ArtifactType, ArtifactVersion,
-                            CompilerType, ExportedSymbols, Mode, Platform)
+                            CompilerType, ExportedSymbols, BuildMode, Platform)
 from praline.common.compiling.compiler import ICompilingStrategy, IYieldDescriptor, Compiler
 from praline.common.file_system import join
 from praline.common.project_structure import ProjectStructure
@@ -92,7 +92,7 @@ class CompilerTest(TestCase):
             organization='org',
             artifact='art',
             version=ArtifactVersion.from_string('1.0.0'),
-            mode=Mode.debug,
+            build_mode=BuildMode.debug,
             architecture=Architecture.x32,
             platform=Platform.windows,
             compiler=CompilerType.msvc,

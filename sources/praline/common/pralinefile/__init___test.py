@@ -1,6 +1,6 @@
 from praline.common import (
     Architecture, ArtifactVersion, ArtifactType, CompilerType, DependencyScope, DependencyVersion, ExportedSymbols, 
-    Mode, Platform, ServiceConfiguration, ArtifactPrefix
+    BuildMode, Platform, ServiceConfiguration, ArtifactPrefix
 )
 from praline.common.pralinefile import read_pralinefile
 from praline.common.testing.file_system_mock import FileSystemMock 
@@ -30,7 +30,7 @@ class PralinefileTest(TestCase):
             'version': ArtifactVersion.from_string('7.3.4.SNAPSHOT'),
             'platforms': list(Platform),
             'architectures': list(Architecture),
-            'modes': list(Mode),
+            'build_modes': list(BuildMode),
             'compilers': list(CompilerType),
             'exported_symbols': ExportedSymbols.explicit,
             'artifact_type': ArtifactType.library,
@@ -68,7 +68,7 @@ class PralinefileTest(TestCase):
                     version: 7.3.4
                     architectures: [arm, x32]
                     platforms: [linux, windows]
-                    modes: [release]
+                    build_modes: [release]
                     compilers: [gcc, clang]
                     exported_symbols: all
                     artifact_type: executable
@@ -95,7 +95,7 @@ class PralinefileTest(TestCase):
             'version': ArtifactVersion.from_string('7.3.4'),
             'platforms': [Platform.linux, Platform.windows],
             'architectures': [Architecture.arm, Architecture.x32],
-            'modes': [Mode.release],
+            'build_modes': [BuildMode.release],
             'compilers': [CompilerType.gcc, CompilerType.clang],
             'exported_symbols': ExportedSymbols.all,
             'artifact_type': ArtifactType.executable,
