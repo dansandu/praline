@@ -46,6 +46,15 @@ class InvalidManifestFileError(PackageError):
 manifest_file_name = '.manifest'
 
 
+package_directories = [
+    'resources', 'headers', 'libraries', 'libraries_interfaces', 'symbols_tables', 'executables', 'plugins'
+]
+
+
+def get_plugin_package_path(organization: str, artifact: str, source: str) -> str:
+    return join('plugins', organization, artifact, source)
+
+
 def write_artifact_manifest(file_system: FileSystem, manifest_path: str, artifact_manifest: ArtifactManifest):
     with file_system.open_file(manifest_path, 'wb') as f:
         pickle.dump(artifact_manifest, f)
@@ -163,14 +172,7 @@ def pack(
 
 
 def unpack(file_system: FileSystem, package_path: str, extraction_path: str) -> Dict[str, List[str]]:
-    contents = {
-        'resources': [],
-        'headers': [],
-        'libraries': [],
-        'libraries_interfaces': [],
-        'symbols_tables': [],
-        'executables': []
-    }
+    contents = {directory: [] for directory in package_directories}
 
     with file_system.open_tarfile(package_path, 'r:gz') as archive:
         for member in archive.getmembers():
@@ -188,14 +190,7 @@ def unpack(file_system: FileSystem, package_path: str, extraction_path: str) -> 
 
 
 def get_package_contents(file_system: FileSystem, package_path: str, extraction_path: str) -> Dict[str, List[str]]:
-    contents = {
-        'resources': [],
-        'headers': [],
-        'libraries': [],
-        'libraries_interfaces': [],
-        'symbols_tables': [],
-        'executables': []
-    }
+    contents = {directory: [] for directory in package_directories}
 
     with file_system.open_tarfile(package_path, 'r:gz') as archive:
         for member in archive.getmembers():
@@ -222,9 +217,11 @@ def clean_up_package(file_system: FileSystem, package_path: str, extraction_path
 
     resources = join(extraction_path, 'resources', organization, artifact)
     headers   = join(extraction_path, 'headers', organization, artifact)
+    plugins   = join(extraction_path, 'plugins', organization, artifact)
 
     file_system.remove_directory_recursively_if_it_exists(resources)
     file_system.remove_directory_recursively_if_it_exists(headers)
+    file_system.remove_directory_recursively_if_it_exists(plugins)
 
     if 'SNAPSHOT' in package_name:
         artifact_identifer = package_name[:-27]

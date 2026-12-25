@@ -1,5 +1,6 @@
 from praline.client.project.pipeline.stage_definition import StageArguments, stage
-from praline.common.package import manifest_file_name, pack, write_artifact_manifest
+from praline.common import PluginScope
+from praline.common.package import get_plugin_package_path, manifest_file_name, pack, write_artifact_manifest
 from praline.common.file_system import join, relative_path
 
 
@@ -42,6 +43,11 @@ def package(arguments: StageArguments):
 
     package_files.extend(
         (path, join('headers', relative_path(path, main_generated_sources_root))) for path in resources['generated_main_headers'])
+
+    package_files.extend(
+        (join(project_root, plugin.source),
+         get_plugin_package_path(artifact_manifest.organization, artifact_manifest.artifact, plugin.source))
+        for plugin in artifact_manifest.plugins if plugin.scope == PluginScope.public)
 
     package_files.append((manifest_file_path, manifest_file_name))
 
