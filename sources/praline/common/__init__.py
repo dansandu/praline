@@ -22,6 +22,10 @@ package_extension = '.tar.gz'
 
 snapshot_timestamp_length = 17
 
+# The version of the praline.plugin module, recorded in the packages that contain plugins. It must be incremented by every
+# change that can break existing plugins (e.g. removing a function or a stage resource) but not by additions.
+plugin_interface_version = 1
+
 
 def get_formatted_snapshot_timestamp(date: datetime):
     timestamp = date.strftime("%Y%m%d%H%M%S%f")[:-3]
@@ -66,6 +70,11 @@ class Platform(StrEnum):
 class DependencyScope(StrEnum):
     main = auto()
     test = auto()
+
+
+class PluginScope(StrEnum):
+    private = auto()
+    public  = auto()
 
 
 @dataclass(eq=True)
@@ -228,6 +237,13 @@ class ArtifactDependency:
 
 
 @dataclass(frozen=True)
+class ArtifactPlugin:
+    source: str
+    scope: PluginScope
+    interface_version: int = plugin_interface_version
+
+
+@dataclass(frozen=True)
 class ArtifactManifest:
     organization: str
     artifact: str
@@ -241,6 +257,8 @@ class ArtifactManifest:
     main_service: ServiceConfiguration
     test_service: ServiceConfiguration
     dependencies: List[ArtifactDependency]
+    # The default is immutable so that it's also a class attribute, which older manifests without the field fall back to.
+    plugins: Tuple[ArtifactPlugin, ...] = ()
 
     def get_artifact_identifier(self, 
                                 dependency: ArtifactDependency = None, 

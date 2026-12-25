@@ -9,6 +9,7 @@ from praline.common.pralinefile.validation.exported_symbols_validator import val
 from praline.common.pralinefile.validation.main_service_validator import validate_main_service
 from praline.common.pralinefile.validation.organization_validator import validate_organization
 from praline.common.pralinefile.validation.platforms_validator import validate_platforms
+from praline.common.pralinefile.validation.plugins_validator import validate_plugins
 from praline.common.pralinefile.validation.scope_validator import validate_scope
 from praline.common.pralinefile.validation.test_service_validator import validate_test_service
 from praline.common.pralinefile.validation.unique_dependencies_validator import validate_unique_dependencies
@@ -29,6 +30,7 @@ def get_validators() -> List[Callable[[Dict[str, Any]], None]]:
         validate_main_service,
         validate_organization,
         validate_platforms,
+        validate_plugins,
         validate_scope,
         validate_test_service,
         validate_unique_dependencies,

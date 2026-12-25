@@ -14,7 +14,8 @@ allowed_fields = [
     'artifact_type',
     'main_service',
     'test_service',
-    'dependencies'
+    'dependencies',
+    'plugins'
 ]
 
 

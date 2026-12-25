@@ -4,6 +4,7 @@ from praline.common.package import (ArtifactCyclicDependenciesError, InvalidMani
                                     UnsatisfiableArtifactDependenciesError, UnsatisfiableArtifactDependencyError,
                                     filter_packages, get_matching_package, read_artifact_manifest,
                                     split_package_version,
+                                    clean_up_package, get_package_contents, unpack,
                                     write_artifact_manifest, get_packages_from_directory,
                                     get_transitive_package_dependencies_from_archive, get_package_dependencies_recursively)
 from praline.common.testing.file_system_mock import ArchiveMock, FileSystemMock
@@ -109,6 +110,46 @@ class PackageTest(TestCase):
         )
 
         self.assertRaises(InvalidManifestFileError, read_artifact_manifest, file_system, package_path)
+
+    def test_read_artifact_manifest_without_plugins_field(self):
+        artifact_manifest = create_manifest('art', '1.0.0', [])
+
+        # Older manifests were pickled without the plugins field.
+        object.__delattr__(artifact_manifest, 'plugins')
+
+        package_path = join('packages', 'org-art-x64-linux-gcc-debug-1.0.0.tar.gz')
+
+        file_system = FileSystemMock(
+            directories={'packages'},
+            files={package_path: ArchiveMock({'.manifest': pickle.dumps(artifact_manifest)})}
+        )
+
+        self.assertEqual(read_artifact_manifest(file_system, package_path).plugins, ())
+
+    def test_unpack_and_clean_up_plugins(self):
+        package_path = join('external', 'packages', 'org-art-x64-linux-gcc-debug-1.0.0.tar.gz')
+        plugin_path  = join('external', 'plugins', 'org', 'art', 'test.py')
+        other_path   = join('external', 'plugins', 'org', 'ar2', 'test.py')
+
+        file_system = FileSystemMock(
+            directories={
+                join('external', 'packages'),
+                join('external', 'plugins', 'org', 'art'),
+                join('external', 'plugins', 'org', 'ar2'),
+            },
+            files={
+                package_path: ArchiveMock({'.manifest': b'', join('plugins', 'org', 'art', 'test.py'): b'plugin'}),
+                other_path: b'other plugin',
+            }
+        )
+
+        self.assertEqual(unpack(file_system, package_path, 'external')['plugins'], [plugin_path])
+        self.assertEqual(get_package_contents(file_system, package_path, 'external')['plugins'], [plugin_path])
+        self.assertEqual(file_system.files[plugin_path], b'plugin')
+
+        clean_up_package(file_system, package_path, 'external')
+
+        self.assertEqual(file_system.files, {other_path: b'other plugin'})
 
     def test_split_package_version(self):
         identifier, version = split_package_version(
