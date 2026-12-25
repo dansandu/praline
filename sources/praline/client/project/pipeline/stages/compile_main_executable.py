@@ -11,7 +11,7 @@ def skip_reason(arguments: StageArguments) -> Optional[str]:
 
 @stage(
     requirements=[
-        'project_directories', 'external_headers', 'main_farseer_cpp_headers', 'main_headers', 
+        'project_directories', 'external_headers', 'generated_main_headers', 'main_headers', 
         'main_executable_source', 'formatted_sources',
     ],
     output=['main_executable_object'],
@@ -22,7 +22,7 @@ def compile_main_executable(arguments: StageArguments):
 
     headers = []
     headers.extend(resources['external_headers'])
-    headers.extend(resources['main_farseer_cpp_headers'])
+    headers.extend(resources['generated_main_headers'])
     headers.extend(resources['main_headers'])
 
     main_executable_source = resources['main_executable_source']

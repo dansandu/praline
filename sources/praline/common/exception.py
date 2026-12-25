@@ -8,6 +8,10 @@ class MultipleSuppliersException(Exception):
     pass
 
 
+class InvalidCollectedResourceException(Exception):
+    pass
+
+
 class CyclicStagesException(Exception):
     pass
 

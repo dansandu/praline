@@ -8,7 +8,7 @@ from praline.client.project.pipeline.stage_definition import StageArguments, sta
     requirements=[
         'project_directories', 'external_executables', 'external_libraries', 'main_farseer_sources', 
     ], 
-    output=['main_farseer_cpp_headers', 'main_farseer_cpp_sources']
+    output=['generated_main_headers', 'generated_main_sources']
 )
 def generate_main_farseer_cpp_sources(arguments: StageArguments):
     artifact_manifest = arguments.artifact_manifest
@@ -21,8 +21,8 @@ def generate_main_farseer_cpp_sources(arguments: StageArguments):
     libraries       = resources['external_libraries']
     farseer_sources = resources['main_farseer_sources']
 
-    resources['main_farseer_cpp_headers'] = farseer_cpp_headers = []
-    resources['main_farseer_cpp_sources'] = farseer_cpp_sources = []
+    resources['generated_main_headers'] = farseer_cpp_headers = []
+    resources['generated_main_sources'] = farseer_cpp_sources = []
 
     if len(farseer_sources) == 0:
         return

@@ -25,7 +25,7 @@ def skip_reason(arguments: StageArguments) -> Optional[str]:
 
 
 @stage(
-    requirements=['project_directories', 'main_executable', 'tests_passed'],
+    requirements=['project_directories', 'main_executable', 'checks_passed'],
     exposed=True, 
     program_arguments=program_arguments,
     skip_reason=skip_reason

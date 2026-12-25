@@ -7,7 +7,7 @@ from praline.common.file_system import join, relative_path
     requirements=[
         'project_directories', 'main_resources', 'main_headers', 'main_library', 
         'main_library_interface', 'main_library_symbols_table', 'main_executable', 
-        'main_farseer_cpp_headers', 'main_executable_symbols_table', 'tests_passed',
+        'generated_main_headers', 'main_executable_symbols_table', 'checks_passed',
     ],
     output=['package'], 
     exposed=True
@@ -41,7 +41,7 @@ def package(arguments: StageArguments):
         (path, join('headers', relative_path(path, main_sources_root))) for path in resources['main_headers'])
 
     package_files.extend(
-        (path, join('headers', relative_path(path, main_generated_sources_root))) for path in resources['main_farseer_cpp_headers'])
+        (path, join('headers', relative_path(path, main_generated_sources_root))) for path in resources['generated_main_headers'])
 
     package_files.append((manifest_file_path, manifest_file_name))
 

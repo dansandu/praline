@@ -83,10 +83,10 @@ class CompileMainSourcesStageTest(TestCase):
                 'external_headers': [
                     header_c,
                 ],
-                'main_farseer_cpp_headers': [
+                'generated_main_headers': [
                     header_d,
                 ],
-                'main_farseer_cpp_sources': [
+                'generated_main_sources': [
                     source_d,
                 ],
             },

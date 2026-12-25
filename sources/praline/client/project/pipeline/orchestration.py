@@ -1,10 +1,11 @@
 from praline.client.project.pipeline.file_cache import FileCache
 from praline.client.project.pipeline.stage_resources import StageResources
-from praline.client.project.pipeline.stage_definition import Stage, StageArguments
+from praline.client.project.pipeline.stage_definition import Stage, StageArguments, collected_resources
 from praline.client.repository.remote_proxy import RemoteProxy
 from praline.common import ArtifactManifest
 from praline.common.exception import (
-    CyclicStagesException, DirectUserMessageException, MultipleSuppliersException, UnsatisfiableStageException
+    CyclicStagesException, DirectUserMessageException, InvalidCollectedResourceException, MultipleSuppliersException,
+    UnsatisfiableStageException
 )
 from praline.common.project_structure import ProjectStructure
 from praline.common.algorithm.graph.simple_traversal import depth_first_traversal, root_last_traversal
@@ -41,7 +42,9 @@ def create_pipeline(target_stage: str, stages: Dict[str, Stage], skipped_stages:
         required_stages = []
         for requirement in stages[stage_name].requirements:
             suppliers = [stage.name for stage in stages.values() if requirement in stage.output]
-            if len(suppliers) == 0:
+            if requirement in collected_resources:
+                required_stages.extend(supplier for supplier in suppliers if supplier not in required_stages)
+            elif len(suppliers) == 0:
                 raise UnsatisfiableStageException(
                     f"Stage '{stage_name}' cannot be satisfied because no stage supplies resource '{requirement}'")
             elif len(suppliers) > 1:
@@ -63,6 +66,16 @@ def create_pipeline(target_stage: str, stages: Dict[str, Stage], skipped_stages:
     return pipeline
 
 
+def supply_resource(resources: Dict[str, Any], stage: str, resource: str, value: Any):
+    if resource not in collected_resources:
+        resources[resource] = value
+    elif isinstance(value, list):
+        resources[resource] = resources[resource] + value
+    elif value is not None:
+        raise InvalidCollectedResourceException(
+            f"Stage '{stage}' supplied collected resource '{resource}' with type '{type(value)}' -- type must be list")
+
+
 def invoke_stage(
     file_system: FileSystem,
     configuration: Dict[str, Any],
@@ -74,7 +87,7 @@ def invoke_stage(
     target_stage: str,
     stages: Dict[str, Stage]
 ):
-    global_resources = {}
+    global_resources = {resource : [] for resource in collected_resources}
     skipped_stages = program_arguments['global']['skipped_stages']
     pipeline = create_pipeline(target_stage, stages, skipped_stages)
 
@@ -83,7 +96,8 @@ def invoke_stage(
 
         if stage_name in skipped_stages:
             logger.debug(f"Skipping stage '{stage_name}'")
-            global_resources.update({resource : None for resource in stage.output})
+            for resource in stage.output:
+                supply_resource(global_resources, stage_name, resource, None)
             continue
 
         logger.debug(f"Starting stage '{stage_name}'")
@@ -119,6 +133,7 @@ def invoke_stage(
                     for resource in stage.output:
                         stage_resources[resource] = None
             
-            global_resources.update(stage_resources.resources)
+            for resource in stage.output:
+                supply_resource(global_resources, stage_name, resource, stage_resources[resource])
         
         logger.debug(f"Stage '{stage_name}' has ended")

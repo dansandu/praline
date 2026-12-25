@@ -85,7 +85,7 @@ class TestStageTest(TestCase):
                     service_name=test_service_name
                 ),
             }, 
-            constrained_output=['tests_passed']
+            constrained_output=['checks_passed']
         ) as resources:
             stage_arguments = StageArguments(
                 file_system=file_system,
@@ -97,5 +97,5 @@ class TestStageTest(TestCase):
             )
             test(stage_arguments)
 
-        self.assertTrue(resources['tests_passed'])
+        self.assertEqual(resources['checks_passed'], ['test'])
  
