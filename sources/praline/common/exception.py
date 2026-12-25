@@ -40,6 +40,10 @@ class IllformedProjectException(DirectUserMessageException):
     pass
 
 
+class PluginException(DirectUserMessageException):
+    pass
+
+
 class ClangFormatConfigurationException(DirectUserMessageException):
     pass
 

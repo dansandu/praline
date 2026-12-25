@@ -46,6 +46,7 @@ class Stage:
     cacheable        : bool
     skip_reason      : Callable[[StageArguments], Optional[str]]
     invoker          : Callable[[StageArguments], None]
+    supplier         : Optional[str] = None # The artifact whose plugin defines the stage, or None for praline stages.
 
 
 def stage(
@@ -59,7 +60,8 @@ def stage(
     skip_reason      : Callable[[StageArguments], Optional[str]] = lambda _: None
 ):
     """Attaches the stage definition to the function as its 'stage' attribute. The function is returned unchanged, so
-    it can still be called directly. To be part of the pipeline, the stage must also be listed in get_stages.
+    it can still be called directly. To be part of the pipeline, the stage must also be listed in get_stages or be
+    defined by a plugin.
 
     A skippable stage can be skipped by the user with the --skip flag. Its output is then set to None, so a stage must
     be skippable only if no other stage reads its output, unless the output is one of the collected resources.
