@@ -5,7 +5,7 @@ from praline.common.package import (ArtifactCyclicDependenciesError, InvalidMani
                                     filter_packages, get_matching_package, read_artifact_manifest,
                                     split_package_version,
                                     write_artifact_manifest, get_packages_from_directory,
-                                    get_package_dependencies_from_archive, get_package_dependencies_recursively)
+                                    get_transitive_package_dependencies_from_archive, get_package_dependencies_recursively)
 from praline.common.testing.file_system_mock import ArchiveMock, FileSystemMock
 
 import pickle
@@ -213,7 +213,7 @@ class PackageTest(TestCase):
         for filters, expected_packages in expectations:
             self.assertEqual(filter_packages(packages, filters), expected_packages, filters)
 
-    def test_get_package_dependencies_from_archive(self):
+    def test_get_transitive_package_dependencies_from_archive(self):
         artifact_manifest = ArtifactManifest(
             organization='org',
             artifact='art',
@@ -249,17 +249,21 @@ class PackageTest(TestCase):
             }
         )
 
-        package_dependencies = get_package_dependencies_from_archive(file_system, package_path)
+        package_dependencies = get_transitive_package_dependencies_from_archive(file_system, package_path)
 
         expected_package_dependencies = {
             "org2-art2-x64-linux-gcc-debug-1.2.4.SNAPSHOT.tar.gz",
-            "org3-art3-x64-linux-gcc-debug-5.0.9.tar.gz",
         }
 
         self.assertCountEqual(package_dependencies, expected_package_dependencies)
 
 
-def create_manifest(artifact: str, version: str, dependencies: List[Tuple[str, str]]) -> ArtifactManifest:
+def create_manifest(
+    artifact: str,
+    version: str,
+    dependencies: List[Tuple[str, str]],
+    test_dependencies: List[Tuple[str, str]] = []
+) -> ArtifactManifest:
     return ArtifactManifest(
         organization='org',
         artifact=artifact,
@@ -276,8 +280,12 @@ def create_manifest(artifact: str, version: str, dependencies: List[Tuple[str, s
             ArtifactDependency(organization='org',
                                artifact=dependency_artifact,
                                version=DependencyVersion.from_string(dependency_version),
-                               scope=DependencyScope.main)
-            for dependency_artifact, dependency_version in dependencies
+                               scope=scope)
+            for scope, scoped_dependencies in [
+                (DependencyScope.main, dependencies),
+                (DependencyScope.test, test_dependencies),
+            ]
+            for dependency_artifact, dependency_version in scoped_dependencies
         ]
     )
 
@@ -347,3 +355,23 @@ class PackageDependenciesTest(TestCase):
 
         self.assertRaises(
             ArtifactCyclicDependenciesError, get_package_dependencies_recursively, file_system, root, 'packages')
+
+    def test_test_dependencies_are_not_transitive(self):
+        root = create_manifest('root', '1.0.0.SNAPSHOT', [('left', '1.0.0')], [('right', '2.0.0')])
+
+        file_system = create_repository({
+            ('left', '1.0.0'): create_manifest('left', '1.0.0', [('leaf', '3.0.0')], [('missing', '4.0.0')]),
+            ('right', '2.0.0'): create_manifest('right', '2.0.0', [('branch', '5.0.0')], [('leaf', '3.1.0')]),
+            ('leaf', '3.0.0'): create_manifest('leaf', '3.0.0', []),
+            ('leaf', '3.1.0'): create_manifest('leaf', '3.1.0', []),
+            ('branch', '5.0.0'): create_manifest('branch', '5.0.0', []),
+        })
+
+        dependencies = get_package_dependencies_recursively(file_system, root, 'packages')
+
+        self.assertCountEqual(dependencies, [
+            'org-left-x64-linux-gcc-debug-1.0.0.tar.gz',
+            'org-right-x64-linux-gcc-debug-2.0.0.tar.gz',
+            'org-leaf-x64-linux-gcc-debug-3.0.0.tar.gz',
+            'org-branch-x64-linux-gcc-debug-5.0.0.tar.gz',
+        ])

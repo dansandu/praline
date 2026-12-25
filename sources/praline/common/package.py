@@ -101,14 +101,16 @@ def filter_packages(packages: List[str], filters: Dict[str, Optional[str]]) -> L
     return sorted(filter(matches, packages), key=sorting_key)
 
 
-def get_package_dependencies_from_archive(file_system: FileSystem, package_path: str) -> List[str]:
+def get_transitive_package_dependencies_from_archive(file_system: FileSystem, package_path: str) -> List[str]:
     artifact_manifest = read_artifact_manifest(file_system, package_path)
-    return artifact_manifest.get_package_dependencies_file_names()
+    return artifact_manifest.get_transitive_package_dependencies_file_names()
 
 
 def get_package_dependencies_recursively(file_system: FileSystem,
                                          artifact_manifest: ArtifactManifest,
                                          repository_path: str) -> List[str]:
+    """Returns the packages needed to build and test the root artifact: all of its direct dependencies and, recursively,
+    their main dependencies. The test dependencies of a dependency are ignored."""
     root_package      = artifact_manifest.get_package_file_name()
     root_dependencies = artifact_manifest.get_package_dependencies_file_names()
 
@@ -121,7 +123,7 @@ def get_package_dependencies_recursively(file_system: FileSystem,
         if package == root_package:
             dependencies = root_dependencies
         else:
-            dependencies = get_package_dependencies_from_archive(file_system, join(repository_path, package))
+            dependencies = get_transitive_package_dependencies_from_archive(file_system, join(repository_path, package))
         children = []
         for dependency in dependencies:
             matching_package = get_matching_package(dependency, candidate_packages)

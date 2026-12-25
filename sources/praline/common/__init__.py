@@ -264,6 +264,12 @@ class ArtifactManifest:
     def get_package_dependencies_file_names(self) -> List[str]:
         return [self.get_artifact_identifier(d) + package_extension for d in self.dependencies]
 
+    def get_transitive_package_dependencies_file_names(self) -> List[str]:
+        """Returns the dependencies inherited by the dependents of the artifact. Test dependencies are needed only to
+        build and run the tests of the artifact itself, so they are left out."""
+        return [self.get_artifact_identifier(d) + package_extension for d in self.dependencies
+                if d.scope == DependencyScope.main]
+
     def is_compatible(self, other) -> bool:
         return (
             self.build_mode == other.build_mode and

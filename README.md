@@ -28,6 +28,20 @@ praline.py --artifact-type=executable --skip=format,verify_release_commits main
 ```
 The first command adds the `praline.py` script to the path so you can easily invoke it inside the terminal. The second command invokes the script and builds the project as an executable artifact by specifying the `--artifact-type=executable` flag. The `--skip` flag lists the stages to skip. You can omit the `format` stage from the list if the `clang-format` executable path is set in the `resources/praline-client.config` file using the `clang-format-executable-path` key, or if the environment `PATH` variable contains the path to the executable. The `verify_release_commits` stage is skipped because the directory is not a git repository. After running the command the terminal should print `Hello, world!`
 
+## Dependency scopes
+
+```yaml
+dependencies:
+- organization: my_organization
+  artifact: my_library
+  version: 1.0.0
+- organization: my_organization
+  artifact: my_test_framework
+  version: 1.0.0
+  scope: test
+```
+The `scope` of a dependency can be `main` (the default) or `test`. Main dependencies are transitive: projects that depend on the artifact also pull its main dependencies. Test dependencies are pulled only when building the artifact itself, so a project must declare every artifact needed by its own tests. An artifact used by the main sources must have the `main` scope, even if the tests use it too.
+
 ## Skipping stages
 
 ```bash
