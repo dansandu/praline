@@ -1,6 +1,6 @@
 from praline.common import (
     Architecture, ArtifactVersion, ArtifactType, CompilerType, DependencyScope, DependencyVersion, ExportedSymbols, 
-    BuildMode, Platform, ServiceConfiguration, ArtifactPrefix
+    BuildMode, Platform, PluginScope, ServiceConfiguration, ArtifactPrefix
 )
 from praline.common.pralinefile import read_pralinefile
 from praline.common.testing.file_system_mock import FileSystemMock 
@@ -51,7 +51,8 @@ class PralinefileTest(TestCase):
                     'scope': DependencyScope.main,
                     'version': DependencyVersion.from_string('3.5.5')
                 }
-            ]
+            ],
+            'plugins': []
         }
 
         actual_pralinefile = read_pralinefile(file_system, 'Pralinefile')
@@ -85,6 +86,9 @@ class PralinefileTest(TestCase):
                       artifact: art
                       scope: test
                       version: 3.5.5.SNAPSHOT
+                    plugins:
+                    - source: praline_plugins/test.py
+                      scope: public
                     """
             }
         )
@@ -115,6 +119,12 @@ class PralinefileTest(TestCase):
                     'artifact': 'art',
                     'scope': DependencyScope.test,
                     'version': DependencyVersion.from_string('3.5.5.SNAPSHOT')
+                }
+            ],
+            'plugins': [
+                {
+                    'source': 'praline_plugins/test.py',
+                    'scope': PluginScope.public
                 }
             ]
         }

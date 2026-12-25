@@ -47,6 +47,7 @@ class ProjectStructure:
         self.external_libraries_root            = join(self.external_root, 'libraries')
         self.external_libraries_interfaces_root = join(self.external_root, 'libraries_interfaces')
         self.external_symbols_tables_root       = join(self.external_root, 'symbols_tables')
+        self.external_plugins_root              = join(self.external_root, 'plugins')
 
     def get_main_object_path(self, yield_descriptor: IYieldDescriptor, main_source_path: str) -> str:
         if is_subpath(self.main_generated_sources_root, main_source_path):

@@ -1,4 +1,4 @@
-from praline.common import ArtifactDependency, ArtifactManifest, ServiceConfiguration
+from praline.common import ArtifactDependency, ArtifactManifest, ArtifactPlugin, ServiceConfiguration
 from praline.common.project_structure import ProjectStructure
 from praline.common.compiling.compiler import Compiler
 from praline.common.compiling.compiler_factory import instantiate_compiler
@@ -107,7 +107,8 @@ def get_compiler(
             library_to_load=test_service_library_to_load, 
             service_name=test_service_name
         ),
-        dependencies=dependencies
+        dependencies=dependencies,
+        plugins=tuple(ArtifactPlugin(**plugin) for plugin in pralinefile['plugins'])
     )
     
     project_structure = ProjectStructure(file_system.get_working_directory(), organization, artifact)
