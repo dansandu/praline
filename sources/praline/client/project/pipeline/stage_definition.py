@@ -10,6 +10,17 @@ from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional
 
 
+# Resources that can be supplied by any number of stages, including none. Each supplier sets the resource to a list and
+# the stages requiring it receive the concatenated lists of all suppliers. Skipped suppliers don't contribute anything.
+collected_resources = [
+    'checks_passed',
+    'generated_main_headers',
+    'generated_main_sources',
+    'generated_test_headers',
+    'generated_test_sources',
+]
+
+
 @dataclass(frozen=True)
 class StageArguments:
     file_system: FileSystem = None
@@ -51,7 +62,7 @@ def stage(
     it can still be called directly. To be part of the pipeline, the stage must also be listed in get_stages.
 
     A skippable stage can be skipped by the user with the --skip flag. Its output is then set to None, so a stage must
-    be skippable only if no other stage reads its output.
+    be skippable only if no other stage reads its output, unless the output is one of the collected resources.
 
     The skip_reason function is called right before the stage, with the same arguments. If it returns None the stage
     runs, otherwise it returns the reason why the stage cannot run and the output is set to None. The reason is reported

@@ -31,7 +31,7 @@ def skip_reason(arguments: StageArguments) -> Optional[str]:
 
 @stage(
     requirements=['project_directories', 'test_service'],
-    output=['tests_passed'],
+    output=['checks_passed'],
     exposed=True,
     skippable=True,
     program_arguments=program_arguments,
@@ -54,4 +54,4 @@ def test(arguments: StageArguments):
     except ProcessExecutionException as exception:
         raise TestProcessExecutionException(exception.status, exception.stdout, exception.stderror)
 
-    resources['tests_passed'] = True
+    resources['checks_passed'] = ['test']

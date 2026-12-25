@@ -9,7 +9,7 @@ from praline.client.project.pipeline.stage_definition import StageArguments, sta
         'project_directories', 'external_executables', 'external_libraries', 'main_library',
         'test_farseer_sources',
     ],
-    output=['test_farseer_cpp_headers', 'test_farseer_cpp_sources']
+    output=['generated_test_headers', 'generated_test_sources']
 )
 def generate_test_farseer_cpp_sources(arguments: StageArguments):
     artifact_manifest = arguments.artifact_manifest
@@ -27,8 +27,8 @@ def generate_test_farseer_cpp_sources(arguments: StageArguments):
     if  main_library != None:
         libraries.append(main_library)
 
-    resources['test_farseer_cpp_headers'] = farseer_cpp_headers = []
-    resources['test_farseer_cpp_sources'] = farseer_cpp_sources = []
+    resources['generated_test_headers'] = farseer_cpp_headers = []
+    resources['generated_test_sources'] = farseer_cpp_sources = []
 
     if len(farseer_sources) == 0:
         return

@@ -89,16 +89,16 @@ class CompileTestSourcesStageTest(TestCase):
         with StageResources(
             stage='compile_test_sources',
             resources={
-                'main_farseer_cpp_headers': [
+                'generated_main_headers': [
                     main_header_d,
                 ],
                 'main_headers': [
                     main_header_a,
                 ],
-                'test_farseer_cpp_headers': [
+                'generated_test_headers': [
                     test_header_e,
                 ],
-                'test_farseer_cpp_sources': [
+                'generated_test_sources': [
                     test_source_e,
                 ],
                 'test_headers': [

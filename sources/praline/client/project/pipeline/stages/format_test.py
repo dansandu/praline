@@ -67,13 +67,13 @@ class FormatMainHeadersStageTest(TestCase):
                     header_map
                 ],
                 'main_sources': [],
-                'main_farseer_cpp_headers': [],
-                'main_farseer_cpp_sources': [],
+                'generated_main_headers': [],
+                'generated_main_sources': [],
                 'main_executable_source': None,
                 'test_headers': [],
                 'test_sources': [],
-                'test_farseer_cpp_headers': [],
-                'test_farseer_cpp_sources': [],
+                'generated_test_headers': [],
+                'generated_test_sources': [],
                 'test_executable_source': None,
             },
             constrained_output=['formatted_sources']

@@ -1,7 +1,8 @@
 from praline.client.project.pipeline.orchestration import create_pipeline, invoke_stage
 from praline.client.project.pipeline.stage_definition import Stage, StageArguments
 from praline.common.exception import (
-    CyclicStagesException, DirectUserMessageException, MultipleSuppliersException, UnsatisfiableStageException
+    CyclicStagesException, DirectUserMessageException, InvalidCollectedResourceException, MultipleSuppliersException,
+    UnsatisfiableStageException
 )
 from praline.common.testing.file_system_mock import FileSystemMock
 from praline.common.project_structure import ProjectStructure
@@ -107,6 +108,51 @@ class OrchestrationTest(TestCase):
         }
 
         self.assertRaises(UnsatisfiableStageException, create_pipeline, 'C', stages)
+
+    def test_create_pipeline_with_collected_resources(self):
+        stages = {
+            'A': self.create_stage('A', [], ['generated_main_headers', 'generated_main_sources']),
+            'B': self.create_stage('B', [], ['generated_main_sources']),
+            'C': self.create_stage('C', ['generated_main_headers', 'generated_main_sources', 'checks_passed'], []),
+        }
+
+        self.assertEqual(create_pipeline('C', stages), ['A', 'B', 'C'])
+
+    def invoke_stage_with_collected_resource(self, suppliers, skipped_stages=[]):
+        def consume(arguments: StageArguments):
+            self.collected = arguments.resources['checks_passed']
+
+        def create_supplier(name, value, skip_reason):
+            def supply(arguments: StageArguments):
+                arguments.resources['checks_passed'] = value
+
+            return self.create_stage(name, [], ['checks_passed'], invoker=supply, skip_reason=lambda _: skip_reason)
+
+        stages = {name: create_supplier(name, value, skip_reason) for name, value, skip_reason in suppliers}
+        stages['consumer'] = self.create_stage('consumer', ['checks_passed'], [], invoker=consume)
+
+        project_structure = ProjectStructure('project', 'org', 'art')
+
+        file_system = FileSystemMock({project_structure.project_directory},
+                                     working_directory=project_structure.project_directory)
+
+        self.program_arguments['global']['skipped_stages'] = skipped_stages
+
+        invoke_stage(file_system, None, self.program_arguments, None, project_structure, None, None, 'consumer', stages)
+
+        return self.collected
+
+    def test_invoke_stage_with_collected_resource(self):
+        self.assertEqual(self.invoke_stage_with_collected_resource([]), [])
+
+        suppliers = [('A', ['a', 'b'], None), ('B', ['c'], None), ('C', ['d'], 'not needed')]
+
+        self.assertEqual(self.invoke_stage_with_collected_resource(suppliers), ['a', 'b', 'c'])
+        self.assertEqual(self.invoke_stage_with_collected_resource(suppliers, skipped_stages=['A']), ['c'])
+
+    def test_invoke_stage_with_invalid_collected_resource(self):
+        self.assertRaises(
+            InvalidCollectedResourceException, self.invoke_stage_with_collected_resource, [('A', 'a', None)])
 
     def test_invoke_stage(self):
         #

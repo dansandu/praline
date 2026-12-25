@@ -77,7 +77,7 @@ class CompileMainExecutableSourceStageTest(TestCase):
                 'external_headers': [
                     header_c,
                 ],
-                'main_farseer_cpp_headers': [
+                'generated_main_headers': [
                     header_d,
                 ]
             },
