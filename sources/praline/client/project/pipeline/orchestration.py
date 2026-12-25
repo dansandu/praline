@@ -15,10 +15,19 @@ from praline.common.progress_bar import ProgressBarSupplier
 
 
 import logging
-from typing import Any, Dict, List
+from dataclasses import dataclass, field
+from typing import Any, Dict, List, Set
 
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass
+class PipelineState:
+    """The resources and the stages of the pipelines invoked so far. Passing it to the next pipeline continues from where
+    the previous one ended, without running the same stages again."""
+    resources: Dict[str, Any] = field(default_factory=lambda: {resource: [] for resource in collected_resources})
+    completed_stages: Set[str] = field(default_factory=set)
 
 
 def get_stage_program_arguments(stage: str, program_arguments: Dict[str, Any]) -> Dict[str, Any]:
@@ -66,6 +75,16 @@ def create_pipeline(target_stage: str, stages: Dict[str, Stage], skipped_stages:
     return pipeline
 
 
+def requires_dependencies(target_stage: str, stages: Dict[str, Stage], skipped_stages: List[str] = []) -> bool:
+    """Returns whether the dependencies must be pulled to run the stage. The given stages are the ones defined by praline,
+    so an unknown stage might be defined by a plugin of a dependency."""
+    if target_stage not in stages:
+        return True
+    if target_stage in skipped_stages:
+        return False
+    return 'pull_dependencies' in create_pipeline(target_stage, stages, skipped_stages)
+
+
 def supply_resource(resources: Dict[str, Any], stage: str, resource: str, value: Any):
     if resource not in collected_resources:
         resources[resource] = value
@@ -85,19 +104,28 @@ def invoke_stage(
     artifact_manifest: ArtifactManifest,
     compiler: Compiler,
     target_stage: str,
-    stages: Dict[str, Stage]
-):
-    global_resources = {resource : [] for resource in collected_resources}
+    stages: Dict[str, Stage],
+    state: PipelineState = None
+) -> PipelineState:
+    if state is None:
+        state = PipelineState()
+
+    global_resources = state.resources
     skipped_stages = program_arguments['global']['skipped_stages']
     pipeline = create_pipeline(target_stage, stages, skipped_stages)
 
     for stage_name in pipeline:
         stage = stages[stage_name]
 
+        if stage_name in state.completed_stages:
+            logger.debug(f"Stage '{stage_name}' has already been completed")
+            continue
+
         if stage_name in skipped_stages:
             logger.debug(f"Skipping stage '{stage_name}'")
             for resource in stage.output:
                 supply_resource(global_resources, stage_name, resource, None)
+            state.completed_stages.add(stage_name)
             continue
 
         logger.debug(f"Starting stage '{stage_name}'")
@@ -136,4 +164,8 @@ def invoke_stage(
             for resource in stage.output:
                 supply_resource(global_resources, stage_name, resource, stage_resources[resource])
         
+        state.completed_stages.add(stage_name)
+
         logger.debug(f"Stage '{stage_name}' has ended")
+
+    return state

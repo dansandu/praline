@@ -1,4 +1,4 @@
-from praline.client.project.pipeline.orchestration import create_pipeline, invoke_stage
+from praline.client.project.pipeline.orchestration import create_pipeline, invoke_stage, requires_dependencies
 from praline.client.project.pipeline.stage_definition import Stage, StageArguments
 from praline.common.exception import (
     CyclicStagesException, DirectUserMessageException, InvalidCollectedResourceException, MultipleSuppliersException,
@@ -153,6 +153,21 @@ class OrchestrationTest(TestCase):
     def test_invoke_stage_with_invalid_collected_resource(self):
         self.assertRaises(
             InvalidCollectedResourceException, self.invoke_stage_with_collected_resource, [('A', 'a', None)])
+
+    def test_requires_dependencies(self):
+        stages = {
+            'pull_dependencies': self.create_stage('pull_dependencies', [], ['external_headers']),
+            'compile':           self.create_stage('compile', ['external_headers'], ['objects']),
+            'package':           self.create_stage('package', ['objects'], []),
+            'clean':             self.create_stage('clean', [], []),
+        }
+
+        self.assertTrue(requires_dependencies('pull_dependencies', stages))
+        self.assertTrue(requires_dependencies('package', stages))
+        self.assertTrue(requires_dependencies('stage_of_a_plugin', stages))
+        self.assertFalse(requires_dependencies('package', stages, ['compile']))
+        self.assertFalse(requires_dependencies('package', stages, ['package']))
+        self.assertFalse(requires_dependencies('clean', stages))
 
     def test_invoke_stage(self):
         #
@@ -317,6 +332,43 @@ class OrchestrationTest(TestCase):
         self.assertRaisesRegex(DirectUserMessageException, 'c is c_value', self.invoke_stage_with_skip_reason, 'B')
 
         self.assertEqual(self.invoked, ['C'])
+
+    def test_invoke_stage_with_state_of_previous_pipeline(self):
+        def create_invoker(name, resource, value):
+            def invoker(arguments: StageArguments):
+                invoked.append(name)
+                arguments.resources[resource] = value
+            return invoker
+
+        def consume(arguments: StageArguments):
+            self.assertEqual(arguments.resources['a'], 'a_value')
+            self.assertEqual(arguments.resources['checks_passed'], ['b', 'c'])
+            self.assertIsNone(arguments.resources['s'])
+            invoked.append('D')
+
+        invoked = []
+
+        stages = {
+            'S': self.create_stage('S',                            [],             ['s']),
+            'A': self.create_stage('A',                         ['s'],             ['a'], invoker=create_invoker('A', 'a', 'a_value')),
+            'B': self.create_stage('B',                         ['a'], ['checks_passed'], invoker=create_invoker('B', 'checks_passed', ['b'])),
+            'C': self.create_stage('C',                         ['a'], ['checks_passed'], invoker=create_invoker('C', 'checks_passed', ['c'])),
+            'D': self.create_stage('D', ['a', 's', 'checks_passed'],                  [], invoker=consume),
+        }
+
+        project_structure = ProjectStructure('project', 'org', 'art')
+
+        file_system = FileSystemMock({project_structure.project_directory},
+                                     working_directory=project_structure.project_directory)
+
+        self.program_arguments['global']['skipped_stages'] = ['S']
+
+        state = None
+        for target_stage in ['B', 'D', 'B']:
+            state = invoke_stage(file_system, None, self.program_arguments, None, project_structure, None, None,
+                                 target_stage, stages, state)
+
+        self.assertEqual(invoked, ['A', 'B', 'C', 'D'])
 
     def test_invoke_stage_with_cycles(self):
         #
