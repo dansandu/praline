@@ -42,6 +42,37 @@ dependencies:
 ```
 The `scope` of a dependency can be `main` (the default) or `test`. Main dependencies are transitive: projects that depend on the artifact also pull its main dependencies. Test dependencies are pulled only when building the artifact itself, so a project must declare every artifact needed by its own tests. An artifact used by the main sources must have the `main` scope, even if the tests use it too.
 
+## Plugins
+
+```yaml
+plugins:
+- source: praline_plugins/check_headers.py
+  scope: public
+```
+An artifact can add its own stages to praline with plugins, which are python files listed in the Pralinefile by their path relative to the project directory. The `scope` of a plugin can be `private` (the default), which means that only the artifact can use it, or `public`, which means that the plugin is packaged and can also be used by the projects that pull the artifact, following the same rules as the dependency scopes. Each plugin defines at least one stage:
+```python
+from praline.plugin import DirectUserMessageException, StageArguments, stage
+
+
+@stage(requirements=['main_headers'], output=['checks_passed'], exposed=True)
+def check_headers(arguments: StageArguments):
+    file_system = arguments.file_system
+    for header in arguments.resources['main_headers']:
+        with file_system.open_file(header, 'r') as reader:
+            if not reader.read().startswith('#pragma once'):
+                raise DirectUserMessageException(f"Header '{header}' must start with #pragma once")
+    arguments.resources['checks_passed'] = ['check_headers']
+```
+An exposed stage can be run as a command, such as `praline.py check_headers`. Any stage can require the resources supplied by other stages. The following resources can be supplied by any number of stages, including none, and each one must supply a list:
+- `checks_passed` is required by the `main` and `package` stages, so the stages that supply it run before the project is run or packaged.
+- `generated_main_headers`, `generated_main_sources`, `generated_test_headers` and `generated_test_sources` are compiled together with the sources of the project. The generated main headers are also packaged.
+
+Plugins must import praline functionality only from the `praline.plugin` module and cannot import other files of the artifact. If a new version of praline changes this interface in a way that breaks plugins, the packages containing them must be deployed again.
+
+A plugin cannot define a stage with the same name as a stage of praline, of a dependency or of another plugin. The exception is that a private stage replaces the public stage with the same name of the same artifact, so an artifact can use a different stage than its dependents.
+
+The stages defined by plugins are listed by `praline.py --help`. The help message doesn't pull the dependencies, so run `praline.py pull_dependencies` first to list their stages too. Plugins are executed whenever praline runs, even for the help message, so depend only on artifacts that you trust.
+
 ## Skipping stages
 
 ```bash

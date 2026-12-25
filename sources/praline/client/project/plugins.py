@@ -4,10 +4,12 @@ from praline.common import ArtifactManifest, ArtifactPlugin, PluginScope, plugin
 from praline.common.exception import PluginException
 from praline.common.file_system import FileSystem, join
 from praline.common.package import get_plugin_package_path
+from praline.common.pralinefile import read_pralinefile
+from praline.common.project_structure import ProjectStructure
 
 from dataclasses import asdict, dataclass, replace
 from types import ModuleType
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 import json
 import logging
 import sys
@@ -138,3 +140,47 @@ def add_plugin_stages(file_system: FileSystem,
     public_stages    = add_stages(file_system, inherited_stages, public_plugins)
     private_stages   = add_stages(file_system, inherited_stages, private_plugins)
     return {**public_stages, **private_stages}
+
+
+def get_project_stages(file_system: FileSystem,
+                       stages: Dict[str, Stage],
+                       project_structure: ProjectStructure,
+                       pralinefile: Dict[str, Any]) -> Dict[str, Stage]:
+    """Returns the given stages together with the stages defined by the plugins of the project and of its pulled
+    dependencies."""
+    plugins = tuple(ArtifactPlugin(**plugin) for plugin in pralinefile['plugins'])
+
+    def get_plugins(scope: PluginScope) -> List[Plugin]:
+        return get_project_plugins(project_structure.project_directory, pralinefile['organization'],
+                                   pralinefile['artifact'], plugins, scope)
+
+    return add_plugin_stages(
+        file_system,
+        stages,
+        read_plugin_index(file_system, project_structure.external_root) or [],
+        get_plugins(PluginScope.public),
+        get_plugins(PluginScope.private)
+    )
+
+
+def get_installed_stages(file_system: FileSystem, stages: Dict[str, Stage]) -> Tuple[Dict[str, Stage], Optional[str]]:
+    """Returns the stages available without pulling the dependencies and, if some of them might be missing, a notice
+    with the reason. It never fails because it's used by the help message and by commands which can fix the problem, such
+    as clean. The working directory doesn't have to contain a project."""
+    try:
+        project_directory = file_system.get_working_directory()
+        pralinefile_path  = join(project_directory, 'Pralinefile')
+        if not file_system.exists(pralinefile_path):
+            return stages, None
+
+        pralinefile       = read_pralinefile(file_system, pralinefile_path)
+        project_structure = ProjectStructure(project_directory, pralinefile['organization'], pralinefile['artifact'])
+        project_stages    = get_project_stages(file_system, stages, project_structure, pralinefile)
+
+        if pralinefile['dependencies'] and read_plugin_index(file_system, project_structure.external_root) is None:
+            return project_stages, ("The stages defined by the plugins of the dependencies are missing because the "
+                                    "dependencies haven't been pulled.\nRun 'praline.py pull_dependencies' to pull them.")
+        return project_stages, None
+    except Exception as exception:
+        logger.warning(f"The plugins couldn't be loaded: {exception}")
+        return stages, f"The stages defined by plugins are missing because of an error:\n{exception}"

@@ -1,7 +1,7 @@
 from praline.client.project.pipeline.stage_definition import Stage
 from praline.client.project.pipeline.stage_registry import get_stages
 from praline.client.project.plugins import (
-    Plugin, add_plugin_stages, get_project_plugins, load_plugin, read_plugin_index, remove_plugin_index,
+    Plugin, add_plugin_stages, get_installed_stages, get_project_plugins, load_plugin, read_plugin_index, remove_plugin_index,
     write_plugin_index
 )
 from praline.common import ArtifactPlugin, PluginScope, plugin_interface_version
@@ -104,6 +104,57 @@ class PluginsTest(TestCase):
 
         self.assertEqual(get_project_plugins('project', 'org', 'art', plugins, PluginScope.public),
                          [Plugin('org', 'art', join('project', 'a.py'), plugin_interface_version)])
+
+    def test_get_installed_stages(self):
+        pralinefile = b"""\
+            organization: org
+            artifact: art
+            version: 1.0.0
+            plugins:
+            - source: own.py
+            """
+
+        dependencies = b"""dependencies:
+            - organization: org
+              artifact: dependency
+              version: 1.0.0
+            """
+
+        external_root = join('project', 'target', 'external')
+
+        def get_plugin_stages(files, index=None):
+            file_system = FileSystemMock(
+                directories={external_root}, files={join('project', path): contents for path, contents in files.items()},
+                working_directory='project')
+            if index != None:
+                write_plugin_index(file_system, external_root, index)
+            stages, notice = get_installed_stages(file_system, get_stages())
+            return set(stages) - set(get_stages()), notice
+
+        own = get_plugin_source('own')
+
+        self.assertEqual(get_plugin_stages({}), (set(), None))
+        self.assertEqual(get_plugin_stages({'Pralinefile': pralinefile, 'own.py': own}), ({'own'}, None))
+
+        stages, notice = get_plugin_stages({'Pralinefile': pralinefile + dependencies, 'own.py': own})
+        self.assertEqual(stages, {'own'})
+        self.assertIn("haven't been pulled", notice)
+
+        plugin_path = join('target', 'external', 'inherited.py')
+        stages, notice = get_plugin_stages(
+            {'Pralinefile': pralinefile + dependencies, 'own.py': own, plugin_path: get_plugin_source('inherited')},
+            [Plugin('org', 'dependency', join('project', plugin_path), plugin_interface_version)])
+        self.assertEqual((stages, notice), ({'own', 'inherited'}, None))
+
+        for files, message in [
+            ({'Pralinefile': pralinefile}, 'was not found'),
+            ({'Pralinefile': pralinefile, 'own.py': b'x ='}, 'SyntaxError'),
+            ({'Pralinefile': b'version: 1'}, 'error'),
+        ]:
+            with self.subTest(message=message):
+                stages, notice = get_plugin_stages(files)
+                self.assertEqual(stages, set())
+                self.assertIn(message, notice)
 
     def test_plugin_index(self):
         self.assertIsNone(read_plugin_index(self.file_system, 'plugins'))

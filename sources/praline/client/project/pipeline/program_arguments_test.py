@@ -1,10 +1,11 @@
 from praline.client.project.pipeline.program_arguments import (
-    CommandNameConflictException, get_program_arguments, packages_command
+    CommandNameConflictException, get_preliminary_arguments, get_program_arguments, packages_command
 )
 from praline.client.project.pipeline.stage_definition import Stage
 from praline.client.project.pipeline.stage_registry import get_stages
 from praline.common import Architecture, BuildMode, Platform
 
+from dataclasses import replace
 from io import StringIO
 from unittest import TestCase
 from unittest.mock import patch
@@ -15,7 +16,53 @@ def parse(*arguments: str):
         return get_program_arguments(get_stages())
 
 
+def parse_preliminary(*arguments: str):
+    with patch('sys.argv', ['praline.py', *arguments]):
+        return get_preliminary_arguments(get_stages())
+
+
 class ProgramArgumentsTest(TestCase):
+    def test_preliminary_arguments(self):
+        for arguments, command, help, skipped_stages in [
+            (['package'],                                       'package', False, []),
+            (['--build-mode', 'release', 'plugin', '--x', 'y'], 'plugin',  False, []),
+            (['--skip=test,plugin', 'deploy', '--overwrite'],   'deploy',  False, ['test']),
+            (['plugin', '--help'],                              'plugin',  True,  []),
+            (['test', '--arguments', '--help'],                 'test',    False, []),
+        ]:
+            with self.subTest(arguments=arguments):
+                preliminary_arguments = parse_preliminary(*arguments)
+
+                self.assertEqual(preliminary_arguments.command, command)
+                self.assertEqual(preliminary_arguments.help, help)
+                self.assertEqual(preliminary_arguments.global_arguments['skipped_stages'], skipped_stages)
+
+    def test_preliminary_arguments_match_program_arguments(self):
+        arguments = ['--build-mode=release', '--skip=test', '--compiler', 'gcc', 'package']
+
+        global_arguments = parse(*arguments)['global']
+        global_arguments.pop('running_stage')
+
+        self.assertEqual(parse_preliminary(*arguments).global_arguments, global_arguments)
+
+    def test_invalid_preliminary_arguments(self):
+        for arguments in [[], ['--help'], ['-h', 'test'], ['--build-mode=fast', 'test'], ['--nonexistent', 'test'],
+                          ['--skip=setup_project', 'test']]:
+            with self.subTest(arguments=arguments):
+                self.assertIsNone(parse_preliminary(*arguments))
+
+    def test_help_message_with_plugins(self):
+        stages = get_stages()
+        stages['generate'] = replace(stages['setup_project'], name='generate', supplier='org-art')
+        stages['check']    = replace(stages['test'], name='check', supplier='org-art')
+
+        with patch('sys.argv', ['praline.py', '--help']), patch('sys.stdout', new_callable=StringIO) as output:
+            self.assertRaises(SystemExit, get_program_arguments, stages, 'A notice.')
+
+        self.assertIn('stages defined by plugins:\n  generate  org-art\n  check     org-art\n\nA notice.',
+                      output.getvalue())
+        self.assertRegex(output.getvalue(), r'Run the check stage and its requirements\.\s+Defined by\s+org-art')
+
     def test_stage_command(self):
         arguments = parse('--build-mode', 'release', 'deploy', '--overwrite')
 
