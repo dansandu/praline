@@ -226,7 +226,6 @@ class ArtifactManifest:
     exported_symbols: ExportedSymbols
     artifact_type: ArtifactType
     dependencies: List[ArtifactDependency]
-    # The default is immutable so that it's also a class attribute, which older manifests without the field fall back to.
     plugins: Tuple[ArtifactPlugin, ...] = ()
 
     def get_artifact_identifier(self, 

@@ -135,7 +135,7 @@ def invoke_stage(
         with StageResources(stage_name, local_resources, stage.output) as stage_resources:        
             progress_bar_supplier = ProgressBarSupplier(file_system, stage_name)
 
-            cache_path = join(project_structure.target_root, 'cache.pickle')
+            cache_path = join(project_structure.target_root, 'cache.json')
 
             with FileCache(file_system, cache_path, stage.cacheable) as cache:
                 cache[stage_name] = stage_cache = cache.get(stage_name, {})

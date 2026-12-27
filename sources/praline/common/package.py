@@ -4,11 +4,13 @@ from praline.common import (
 from praline.common.algorithm.graph.simple_traversal import depth_first_traversal
 from praline.common.compiling.compiler_factory import get_compiling_strategy_supplier
 from praline.common.file_system import FileSystem, basename, common_path, join, normalized_path
+from praline.common.manifest_serialization import (
+    InvalidArtifactManifestException, artifact_manifest_from_json, artifact_manifest_to_json
+)
 from praline.common.progress_bar import ProgressBarSupplier
 
 
 import logging
-import pickle
 from typing import Dict, List, Optional, Tuple
 
 
@@ -57,23 +59,20 @@ def get_plugin_package_path(organization: str, artifact: str, source: str) -> st
 
 def write_artifact_manifest(file_system: FileSystem, manifest_path: str, artifact_manifest: ArtifactManifest):
     with file_system.open_file(manifest_path, 'wb') as f:
-        pickle.dump(artifact_manifest, f)
+        f.write(artifact_manifest_to_json(artifact_manifest))
 
 
 def read_artifact_manifest(file_system: FileSystem, package_path: str) -> ArtifactManifest:
     with file_system.open_tarfile(package_path, 'r:gz') as archive:
-        with archive.extractfile(manifest_file_name) as f:
-            try:
-                data = pickle.load(f)
-            except (AttributeError, ImportError) as exception:
-                # The manifest refers to classes that no longer exist.
-                raise InvalidManifestFileError(
-                    f"The package '{package_path}' was created by an incompatible praline version -- deploy it again"
-                ) from exception
-            if isinstance(data, ArtifactManifest):
-                return data
-            else:
-                raise InvalidManifestFileError(f"The manifest file is invalid for the package '{package_path}'")
+        try:
+            with archive.extractfile(manifest_file_name) as f:
+                return artifact_manifest_from_json(f.read())
+        except KeyError as exception:
+            raise InvalidManifestFileError(f"The package '{package_path}' doesn't have a manifest file") from exception
+        except InvalidArtifactManifestException as exception:
+            raise InvalidManifestFileError(
+                f"The manifest file of the package '{package_path}' is invalid or incompatible with this praline "
+                f"version -- {exception} -- deploy the package again") from exception
 
 
 def split_package_version(package_name: str) -> str:

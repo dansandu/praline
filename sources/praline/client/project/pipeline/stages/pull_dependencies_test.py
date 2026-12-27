@@ -6,13 +6,13 @@ from praline.common import (
     Architecture, ArtifactManifest, ArtifactPlugin, ArtifactType, ArtifactVersion, BuildMode, CompilerType,
     ExportedSymbols, Platform, PluginScope, plugin_interface_version
 )
+from praline.common.manifest_serialization import artifact_manifest_to_json
 from praline.common.project_structure import ProjectStructure
 from praline.common.testing.file_system_mock import ArchiveMock, FileSystemMock
 from praline.common.testing.progress_bar_mock import ProgressBarSupplierMock
 
 from os.path import basename, join
 from unittest import TestCase
-import pickle
 
 
 class RemoteProxyMock:
@@ -57,7 +57,7 @@ class PullDependenciesTest(TestCase):
         })
 
         remote_proxy = RemoteProxyMock(file_system, {
-            'org-art-x64-linux-gcc-debug-1.0.0.tar.gz': {'.manifest': pickle.dumps(manifest), plugin_path: b'plugin'},
+            'org-art-x64-linux-gcc-debug-1.0.0.tar.gz': {'.manifest': artifact_manifest_to_json(manifest), plugin_path: b'plugin'},
             'org-ar2-x64-linux-gcc-debug-1.0.0.tar.gz': {'.manifest': b'', header_path: b'header'},
         })
 

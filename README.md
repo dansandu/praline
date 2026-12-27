@@ -68,7 +68,7 @@ An exposed stage can be run as a command, such as `praline.py check_headers`. An
   A project without such stages is packaged without running any test.
 - `generated_main_headers`, `generated_main_sources`, `generated_test_headers` and `generated_test_sources` are compiled together with the sources of the project. The generated main headers are also packaged.
 
-Plugins must import praline functionality only from the `praline.plugin` module and cannot import other files of the artifact. If a new version of praline changes this interface in a way that breaks plugins, the packages containing them must be deployed again.
+Plugins must import praline functionality only from the `praline.plugin` module and cannot import other files of the artifact. If a new version of praline changes this interface in a way that breaks plugins, the packages containing them must be deployed again. A stage can keep values between runs in the `arguments.cache` dictionary, whose keys must be strings and whose values must be supported by JSON.
 
 A plugin cannot define a stage with the same name as a stage of praline, of a dependency or of another plugin. The exception is that a private stage replaces the public stage with the same name of the same artifact, so an artifact can use a different stage than its dependents. A plugin also cannot supply a resource already supplied by another stage, except for the resources listed above. The stages of plugins always run after the dependencies are pulled because the dependencies contain the plugins.
 
@@ -112,6 +112,8 @@ The stage needs the whole history, so it fails in shallow clones, in projects wi
 praline.py deploy --overwrite
 ```
 The `deploy` stage packages the project and pushes the package to the remote repository. The server refuses to replace a package that already exists unless the `--overwrite` flag is used.
+
+Each package contains a `.manifest` file in JSON format with a `format_version`. A manifest with another format version, or with missing or unknown fields, is an error. If a new version of praline changes the format then all packages must be deployed again.
 
 ## Listing packages
 

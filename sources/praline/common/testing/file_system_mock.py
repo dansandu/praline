@@ -57,6 +57,7 @@ class ArchiveMock:
 
     def extract(self, member, extraction_path):
         path = os.path.join(extraction_path, member.name)
+        self.file_system.create_directory_if_missing(os.path.dirname(path))
         with self.file_system.open_file(path, 'wb') as f:
             f.write(member.contents)
 

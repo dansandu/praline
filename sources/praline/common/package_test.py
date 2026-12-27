@@ -1,5 +1,6 @@
 from praline.common import (Architecture, ArtifactManifest, ArtifactVersion, ArtifactType, ArtifactDependency, 
                             CompilerType, ExportedSymbols, BuildMode, DependencyScope, DependencyVersion, Platform)
+from praline.common.manifest_serialization import artifact_manifest_from_json, artifact_manifest_to_json
 from praline.common.package import (ArtifactCyclicDependenciesError, InvalidManifestFileError,
                                     UnsatisfiableArtifactDependenciesError, UnsatisfiableArtifactDependencyError,
                                     filter_packages, get_matching_package, read_artifact_manifest,
@@ -9,7 +10,6 @@ from praline.common.package import (ArtifactCyclicDependenciesError, InvalidMani
                                     get_transitive_package_dependencies_from_archive, get_package_dependencies_recursively)
 from praline.common.testing.file_system_mock import ArchiveMock, FileSystemMock
 
-import pickle
 from typing import Dict, List, Tuple
 from os.path import join
 from unittest import TestCase
@@ -49,7 +49,7 @@ class PackageTest(TestCase):
 
         self.assertIn(manifest_file, file_system.files)
 
-        artifact_manifest = pickle.loads(file_system.files[manifest_file])
+        artifact_manifest = artifact_manifest_from_json(file_system.files[manifest_file])
 
         self.assertEqual(artifact_manifest, expected_artifact_manifest)
 
@@ -79,7 +79,7 @@ class PackageTest(TestCase):
         file_system = FileSystemMock(
             files={
                 package_path: ArchiveMock({
-                    '.manifest': pickle.dumps(expected_artifact_manifest)
+                    '.manifest': artifact_manifest_to_json(expected_artifact_manifest)
                 })
             },
             directories={
@@ -94,33 +94,19 @@ class PackageTest(TestCase):
     def test_read_invalid_manifest_file(self):
         package_path = join('target', 'org-art-x64-windows-msvc-release-2.13.9.tar.gz')
 
-        file_system = FileSystemMock(
-            files={
-                package_path: ArchiveMock({
-                    '.manifest': pickle.dumps("Not a manifest file!")
-                })
-            },
-            directories={
-                'target'
-            }
-        )
+        pickled_manifest = b'\x80\x04\x95'
 
-        self.assertRaises(InvalidManifestFileError, read_artifact_manifest, file_system, package_path)
+        for members, message in [
+            ({'.manifest': b'Not a manifest file!'}, 'deploy the package again'),
+            ({'.manifest': pickled_manifest}, 'deploy the package again'),
+            ({'.manifest': b'{"format_version": 2}'}, 'format version is 2 .* deploy the package again'),
+            ({}, "doesn't have a manifest file"),
+        ]:
+            with self.subTest(members=members):
+                file_system = FileSystemMock(directories={'target'}, files={package_path: ArchiveMock(members)})
 
-    def test_read_artifact_manifest_without_plugins_field(self):
-        artifact_manifest = create_manifest('art', '1.0.0', [])
-
-        # Older manifests were pickled without the plugins field.
-        object.__delattr__(artifact_manifest, 'plugins')
-
-        package_path = join('packages', 'org-art-x64-linux-gcc-debug-1.0.0.tar.gz')
-
-        file_system = FileSystemMock(
-            directories={'packages'},
-            files={package_path: ArchiveMock({'.manifest': pickle.dumps(artifact_manifest)})}
-        )
-
-        self.assertEqual(read_artifact_manifest(file_system, package_path).plugins, ())
+                self.assertRaisesRegex(
+                    InvalidManifestFileError, message, read_artifact_manifest, file_system, package_path)
 
     def test_unpack_and_clean_up_plugins(self):
         package_path = join('external', 'packages', 'org-art-x64-linux-gcc-debug-1.0.0.tar.gz')
@@ -146,18 +132,6 @@ class PackageTest(TestCase):
         clean_up_package(file_system, package_path, 'external')
 
         self.assertEqual(file_system.files, {other_path: b'other plugin'})
-
-    def test_read_manifest_file_of_incompatible_version(self):
-        package_path = join('packages', 'org-art-x64-linux-gcc-debug-1.0.0.tar.gz')
-
-        # Pickled reference to a class that no longer exists.
-        for manifest in [b'cpraline.common\nRemovedClass\n.', b'cpraline.removed_module\nRemovedClass\n.']:
-            with self.subTest(manifest=manifest):
-                file_system = FileSystemMock(
-                    directories={'packages'}, files={package_path: ArchiveMock({'.manifest': manifest})})
-
-                self.assertRaisesRegex(
-                    InvalidManifestFileError, 'deploy it again', read_artifact_manifest, file_system, package_path)
 
     def test_split_package_version(self):
         identifier, version = split_package_version(
@@ -292,7 +266,7 @@ class PackageTest(TestCase):
                 'packages'
             }, 
             files={
-                package_path: ArchiveMock({'.manifest': pickle.dumps(artifact_manifest)})
+                package_path: ArchiveMock({'.manifest': artifact_manifest_to_json(artifact_manifest)})
             }
         )
 
@@ -340,7 +314,7 @@ def create_repository(packages: Dict[str, ArtifactManifest]) -> FileSystemMock:
         directories={'packages'},
         files={
             join('packages', f"org-{name}-x64-linux-gcc-debug-{version}.tar.gz"): ArchiveMock(
-                {'.manifest': pickle.dumps(manifest)})
+                {'.manifest': artifact_manifest_to_json(manifest)})
             for (name, version), manifest in packages.items()
         }
     )

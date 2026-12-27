@@ -7,7 +7,7 @@ from praline.common.exception import (
 from praline.common.testing.file_system_mock import FileSystemMock
 from praline.common.project_structure import ProjectStructure
 
-import pickle
+import json
 from os.path import join
 from unittest import TestCase
 
@@ -248,7 +248,7 @@ class OrchestrationTest(TestCase):
 
         invoke_stage(file_system, None, program_arguments, None, project_structure, None, None, 'A', stages)
 
-        cache_path = join('project', 'target', 'cache.pickle')
+        cache_path = join('project', 'target', 'cache.json')
 
         expected_cache = {
             'C': {'c': 'c_value'},
@@ -256,7 +256,7 @@ class OrchestrationTest(TestCase):
             'G': {'g': 'g_value'},
         }
 
-        self.assertEqual(pickle.loads(file_system.files[cache_path]), expected_cache)
+        self.assertEqual(json.loads(file_system.files[cache_path]), expected_cache)
 
     def test_invoke_stage_with_skipped_stage(self):
         def ai(arguments: StageArguments):
@@ -277,11 +277,11 @@ class OrchestrationTest(TestCase):
         }
 
         project_structure = ProjectStructure('project', 'org', 'art')
-        cache_path        = join('project', 'target', 'cache.pickle')
+        cache_path        = join('project', 'target', 'cache.json')
 
         file_system = FileSystemMock(
             {project_structure.project_directory, project_structure.target_root},
-            files={cache_path: pickle.dumps({'B': {'b': 'cached'}})},
+            files={cache_path: json.dumps({'B': {'b': 'cached'}}).encode()},
             working_directory=project_structure.project_directory
         )
 
@@ -290,7 +290,7 @@ class OrchestrationTest(TestCase):
         invoke_stage(file_system, None, self.program_arguments, None, project_structure, None, None, 'A', stages)
 
         self.assertEqual(invoked, ['A'])
-        self.assertEqual(pickle.loads(file_system.files[cache_path]), {'A': {}, 'B': {'b': 'cached'}})
+        self.assertEqual(json.loads(file_system.files[cache_path]), {'A': {}, 'B': {'b': 'cached'}})
 
     def invoke_stage_with_skip_reason(self, target_stage: str):
         def ai(arguments: StageArguments):
