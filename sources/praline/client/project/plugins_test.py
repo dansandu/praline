@@ -13,8 +13,8 @@ from typing import Dict, List
 from unittest import TestCase
 
 
-def get_plugin_source(*names: str) -> bytes:
-    stages = [f"@stage(output=['checks_passed'], exposed=True)\ndef {name}(arguments: StageArguments):\n    pass\n"
+def get_plugin_source(*names: str, output: str = 'checks_passed') -> bytes:
+    stages = [f"@stage(output=['{output}'], exposed=True)\ndef {name}(arguments: StageArguments):\n    pass\n"
               for name in names]
     return '\n'.join(['from praline.plugin import StageArguments, stage', *stages]).encode()
 
@@ -98,6 +98,30 @@ class PluginsTest(TestCase):
             with self.subTest(message=message):
                 with self.assertRaisesRegex(PluginException, message):
                     self.add_plugin_stages(**plugins)
+
+    def test_resource_supplier_conflicts(self):
+        def create(artifact, name, output):
+            return self.create_plugins(artifact, get_plugin_source(name, output=output))
+
+        for message, plugins in [
+            ("'x' of org-a supplies resource 'project_directories' .* 'setup_project' of praline", {
+                'dependency_plugins': create('a', 'x', 'project_directories')}),
+            ("'y' of org-b supplies resource 'r' .* 'x' of org-a", {
+                'dependency_plugins': create('a', 'x', 'r') + create('b', 'y', 'r')}),
+            ("'y' of org-b supplies resource 'r' .* 'x' of org-b", {
+                'public_plugins': create('b', 'x', 'r'), 'private_plugins': create('b', 'y', 'r')}),
+            ("'x' of org-b supplies resource 'main_sources' .* 'load_project_files' of praline", {
+                'public_plugins': create('b', 'x', 'main_sources'), 'private_plugins': create('b', 'x', 'r')}),
+        ]:
+            with self.subTest(message=message):
+                with self.assertRaisesRegex(PluginException, message):
+                    self.add_plugin_stages(**plugins)
+
+        # A private stage can supply the same resource as the public stage that it replaces.
+        stages = self.add_plugin_stages(
+            public_plugins=create('b', 'x', 'r'), private_plugins=create('b', 'x', 'r'))
+
+        self.assertEqual(stages['x'].output, ['r'])
 
     def test_get_project_plugins(self):
         plugins = (ArtifactPlugin('a.py', PluginScope.public), ArtifactPlugin('b.py', PluginScope.private))

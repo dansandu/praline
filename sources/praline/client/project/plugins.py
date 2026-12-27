@@ -1,5 +1,5 @@
 from praline.client.project.pipeline.program_arguments import packages_command
-from praline.client.project.pipeline.stage_definition import Stage
+from praline.client.project.pipeline.stage_definition import Stage, collected_resources
 from praline.common import ArtifactManifest, ArtifactPlugin, PluginScope, plugin_interface_version
 from praline.common.exception import PluginException
 from praline.common.file_system import FileSystem, join
@@ -128,6 +128,22 @@ def add_stages(file_system: FileSystem, stages: Dict[str, Stage], plugins: List[
     return result
 
 
+def check_resource_suppliers(stages: Dict[str, Stage]):
+    """Verifies that only the collected resources are supplied by more than one stage. The stages of the plugins must come
+    after the stages of praline."""
+    suppliers = {}
+    for stage in stages.values():
+        for resource in stage.output:
+            if resource in collected_resources:
+                continue
+            if resource in suppliers:
+                other = suppliers[resource]
+                raise PluginException(
+                    f"Stage '{stage.name}' of {stage.supplier} supplies resource '{resource}' which is already supplied "
+                    f"by stage '{other.name}' of {other.supplier or 'praline'}")
+            suppliers[resource] = stage
+
+
 def add_plugin_stages(file_system: FileSystem,
                       stages: Dict[str, Stage],
                       dependency_plugins: List[Plugin],
@@ -135,11 +151,20 @@ def add_plugin_stages(file_system: FileSystem,
                       private_plugins: List[Plugin]) -> Dict[str, Stage]:
     """Returns the given stages together with the stages of the dependencies and of the project. No plugin can redefine
     an existing stage, except that a private stage replaces the public stage of the project with the same name. This
-    allows a project to build itself differently than its dependents."""
+    allows a project to build itself differently than its dependents.
+
+    No plugin can supply a resource of another stage either, unless it's a collected resource. This also prevents the
+    stages of plugins from being needed to pull the dependencies, which contain the plugins."""
     inherited_stages = add_stages(file_system, stages, dependency_plugins)
     public_stages    = add_stages(file_system, inherited_stages, public_plugins)
     private_stages   = add_stages(file_system, inherited_stages, private_plugins)
-    return {**public_stages, **private_stages}
+    project_stages   = {**public_stages, **private_stages}
+
+    # The public stages are checked separately because dependents use them even if they are replaced in this project.
+    check_resource_suppliers(public_stages)
+    check_resource_suppliers(project_stages)
+
+    return project_stages
 
 
 def get_project_stages(file_system: FileSystem,
