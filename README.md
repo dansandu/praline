@@ -69,7 +69,7 @@ An exposed stage can be run as a command, such as `praline.py check_headers`. An
 
 Plugins must import praline functionality only from the `praline.plugin` module and cannot import other files of the artifact. If a new version of praline changes this interface in a way that breaks plugins, the packages containing them must be deployed again.
 
-A plugin cannot define a stage with the same name as a stage of praline, of a dependency or of another plugin. The exception is that a private stage replaces the public stage with the same name of the same artifact, so an artifact can use a different stage than its dependents.
+A plugin cannot define a stage with the same name as a stage of praline, of a dependency or of another plugin. The exception is that a private stage replaces the public stage with the same name of the same artifact, so an artifact can use a different stage than its dependents. A plugin also cannot supply a resource already supplied by another stage, except for the resources listed above. The stages of plugins always run after the dependencies are pulled because the dependencies contain the plugins.
 
 The stages defined by plugins are listed by `praline.py --help`. The help message doesn't pull the dependencies, so run `praline.py pull_dependencies` first to list their stages too. Plugins are executed whenever praline runs, even for the help message, so depend only on artifacts that you trust.
 

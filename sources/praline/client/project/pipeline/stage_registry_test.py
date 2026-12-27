@@ -1,5 +1,6 @@
 from praline.client.project.pipeline.orchestration import create_pipeline
 from praline.client.project.pipeline.stage_registry import get_stages
+from praline.client.project.pipeline.stage_definition import collected_resources
 
 from unittest import TestCase
 
@@ -45,6 +46,14 @@ class StageRegistryTest(TestCase):
         for target_stage in ['main', 'deploy', 'link_test_library']:
             with self.subTest(target_stage=target_stage):
                 self.assertEqual(create_pipeline(target_stage, stages)[-1], target_stage)
+
+    def test_pulling_dependencies_does_not_need_plugins(self):
+        stages = get_stages()
+
+        # Collected resources can be supplied by plugins, which are available only after pulling the dependencies.
+        for stage_name in create_pipeline('pull_dependencies', stages):
+            with self.subTest(stage=stage_name):
+                self.assertTrue(set(stages[stage_name].requirements).isdisjoint(collected_resources))
 
     def test_release_commits_are_verified_before_project_setup(self):
         pipeline = create_pipeline('package', get_stages())
