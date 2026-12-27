@@ -5,6 +5,7 @@ import os
 import os.path
 import pathlib
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -15,6 +16,9 @@ from typing import Any, IO, List, Dict
 
 
 logger = getLogger(__name__)
+
+
+terminal_escape_sequence = re.compile(r'\x1B\[[0-?]*[ -/]*[@-~]')
 
 
 def directory_name(path : str) -> str:
@@ -62,7 +66,15 @@ class FileSystem:
                 command: List[str], 
                 add_to_library_path: List[str] = [], 
                 interactive: bool = False, 
-                add_to_env: Dict[str, str] = {}):
+                add_to_env: Dict[str, str] = {},
+                log_error_output: bool = False):
+        """Runs the command and returns its status, together with its output if it's not interactive. The output of an
+        interactive command goes to the terminal. If log_error_output is set, the standard error of an interactive
+        command is still displayed as it's written, but it's also logged without terminal escape sequences. It's logged
+        with the info level because the console handler would display it again if it was logged as an error."""
+        if log_error_output and not interactive:
+            raise ValueError("The error output can be logged only for interactive commands")
+
         environment = dict(os.environ)
         if add_to_library_path:
             if sys.platform == 'linux' or sys.platform == 'darwin':
@@ -80,7 +92,20 @@ class FileSystem:
         
         logger.debug(f"Creating subprocess with arguments {command} and environment {environment}")
 
-        if interactive:
+        if log_error_output:
+            process = subprocess.Popen(command, shell=(os.name == 'nt'), stderr=subprocess.PIPE, env=environment)
+            stderror = bytearray()
+            with process.stderr:
+                while chunk := process.stderr.read1():
+                    sys.stderr.buffer.write(chunk)
+                    sys.stderr.buffer.flush()
+                    stderror += chunk
+            process.wait()
+            if stderror:
+                text = stderror.decode(errors='replace').replace('\r\n', '\n').rstrip()
+                logger.info(f"Command {command} wrote to standard error:\n{terminal_escape_sequence.sub('', text)}")
+            return process.returncode
+        elif interactive:
             process = subprocess.Popen(command, shell=(os.name == 'nt'), env=environment)
             process.wait()
             return process.returncode
@@ -97,19 +122,22 @@ class FileSystem:
                                        command: List[str], 
                                        add_to_library_path: List[str] = [], 
                                        interactive: bool = False, 
-                                       add_to_env: Dict[str, str] = {}):
+                                       add_to_env: Dict[str, str] = {},
+                                       log_error_output: bool = False):
         if interactive:
             status = self.execute(command, 
                                   add_to_library_path=add_to_library_path, 
                                   interactive=True, 
-                                  add_to_env=add_to_env)
+                                  add_to_env=add_to_env,
+                                  log_error_output=log_error_output)
             
             if status != 0:
                 raise ProcessExecutionException(status, stdout=b'', stderror=b'')
         else:
             status, stdout, stderror = self.execute(command, 
                                                     add_to_library_path=add_to_library_path, 
-                                                    add_to_env=add_to_env)            
+                                                    add_to_env=add_to_env,
+                                                    log_error_output=log_error_output)
             if status != 0 or stderror:
                 raise ProcessExecutionException(status, stdout, stderror)
 
