@@ -149,12 +149,14 @@ class PluginsTest(TestCase):
         for files, message in [
             ({'Pralinefile': pralinefile}, 'was not found'),
             ({'Pralinefile': pralinefile, 'own.py': b'x ='}, 'SyntaxError'),
-            ({'Pralinefile': b'version: 1'}, 'error'),
+            ({'Pralinefile': b'version: 1'}, 'mandatory artifact field'),
         ]:
             with self.subTest(message=message):
-                stages, notice = get_plugin_stages(files)
+                with self.assertLogs('praline.client.project.plugins', 'WARNING') as logs:
+                    stages, notice = get_plugin_stages(files)
                 self.assertEqual(stages, set())
                 self.assertIn(message, notice)
+                self.assertIn(message, logs.output[0])
 
     def test_plugin_index(self):
         self.assertIsNone(read_plugin_index(self.file_system, 'plugins'))
