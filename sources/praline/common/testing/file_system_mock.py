@@ -122,7 +122,8 @@ class FileSystemMock:
                                        command: List[str], 
                                        add_to_library_path: List[str] = [], 
                                        interactive: bool = False, 
-                                       add_to_env: Dict[str, str] = {}) -> None:
+                                       add_to_env: Dict[str, str] = {},
+                                       log_error_output: bool = False) -> None:
         if not self.on_execute(command, add_to_library_path, interactive, add_to_env):
             raise RuntimeError("Command exited with failure")
 

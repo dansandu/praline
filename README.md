@@ -79,6 +79,11 @@ Plugins can use the `find_library` and `find_executable` functions to run the ar
 runner = find_executable(arguments.compiler, 'my_organization', 'my_runner', arguments.resources['external_executables'])
 ```
 
+Plugins that run an interactive command can set `log_error_output` to also write its standard error to `praline-client.log`. The standard output, such as a progress bar, is only displayed:
+```python
+arguments.file_system.execute_and_fail_on_bad_return([runner], interactive=True, log_error_output=True)
+```
+
 ## Skipping stages
 
 ```bash
