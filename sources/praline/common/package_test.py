@@ -33,8 +33,6 @@ class PackageTest(TestCase):
             compiler=CompilerType.gcc,
             exported_symbols=ExportedSymbols.explicit,
             artifact_type=ArtifactType.library,
-            main_service=None,
-            test_service=None,
             dependencies=[
                 ArtifactDependency(
                     organization='org2',
@@ -66,8 +64,6 @@ class PackageTest(TestCase):
             compiler=CompilerType.gcc,
             exported_symbols=ExportedSymbols.explicit,
             artifact_type=ArtifactType.library,
-            main_service=None,
-            test_service=None,
             dependencies=[
                 ArtifactDependency(
                     organization='org2',
@@ -150,6 +146,18 @@ class PackageTest(TestCase):
         clean_up_package(file_system, package_path, 'external')
 
         self.assertEqual(file_system.files, {other_path: b'other plugin'})
+
+    def test_read_manifest_file_of_incompatible_version(self):
+        package_path = join('packages', 'org-art-x64-linux-gcc-debug-1.0.0.tar.gz')
+
+        # Pickled reference to a class that no longer exists.
+        for manifest in [b'cpraline.common\nRemovedClass\n.', b'cpraline.removed_module\nRemovedClass\n.']:
+            with self.subTest(manifest=manifest):
+                file_system = FileSystemMock(
+                    directories={'packages'}, files={package_path: ArchiveMock({'.manifest': manifest})})
+
+                self.assertRaisesRegex(
+                    InvalidManifestFileError, 'deploy it again', read_artifact_manifest, file_system, package_path)
 
     def test_split_package_version(self):
         identifier, version = split_package_version(
@@ -265,8 +273,6 @@ class PackageTest(TestCase):
             compiler=CompilerType.gcc,
             exported_symbols=ExportedSymbols.explicit,
             artifact_type=ArtifactType.library,
-            main_service=None,
-            test_service=None,
             dependencies=[
                 ArtifactDependency(organization='org2',
                                    artifact='art2',
@@ -315,8 +321,6 @@ def create_manifest(
         compiler=CompilerType.gcc,
         exported_symbols=ExportedSymbols.explicit,
         artifact_type=ArtifactType.library,
-        main_service=None,
-        test_service=None,
         dependencies=[
             ArtifactDependency(organization='org',
                                artifact=dependency_artifact,

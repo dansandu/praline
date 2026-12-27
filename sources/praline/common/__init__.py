@@ -71,29 +71,6 @@ class PluginScope(StrEnum):
     public  = auto()
 
 
-@dataclass(eq=True)
-class ArtifactPrefix:
-    def __init__(self, prefix: str):
-        if ':' in prefix:
-            self.scope, self.prefix = prefix.split(':')
-        else:
-            self.scope = 'main'
-            self.prefix = prefix
-
-    def __str__(self):
-        return f"{self.scope}:{self.prefix}"
-    
-    def __repr__(self):
-        return f"{type(self).__name__}({self.__str__().__repr__()})"
-
-
-@dataclass(frozen=True)
-class ServiceConfiguration:
-    executable_to_run: ArtifactPrefix
-    library_to_load: ArtifactPrefix
-    service_name: str
-
-
 number_regex = r"0|[1-9]\d*"
 
 
@@ -248,8 +225,6 @@ class ArtifactManifest:
     compiler: CompilerType
     exported_symbols: ExportedSymbols
     artifact_type: ArtifactType
-    main_service: ServiceConfiguration
-    test_service: ServiceConfiguration
     dependencies: List[ArtifactDependency]
     # The default is immutable so that it's also a class attribute, which older manifests without the field fall back to.
     plugins: Tuple[ArtifactPlugin, ...] = ()

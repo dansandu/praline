@@ -26,8 +26,6 @@ class PackageStageTest(TestCase):
             compiler=CompilerType.gcc,
             exported_symbols=ExportedSymbols.explicit,
             artifact_type=ArtifactType.library,
-            main_service=None,
-            test_service=None,
             dependencies=[],
             plugins=(
                 ArtifactPlugin('praline_plugins/test.py', PluginScope.public),

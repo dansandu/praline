@@ -1,5 +1,5 @@
 from praline.common import (
-    ArtifactManifest, ArtifactPrefix, CompilerType, ExportedSymbols, BuildMode, Platform,
+    ArtifactManifest, CompilerType, ExportedSymbols, BuildMode, Platform,
     get_project_building_macro,
 )
 from praline.common.project_structure import ProjectStructure
@@ -32,11 +32,11 @@ class GccYieldDescriptor(IYieldDescriptor):
     def get_library_interface(self, artifact_identifier: str) -> str:
         return None
 
-    def get_executable_prefix(self, artifact_prefix: ArtifactPrefix) -> ArtifactPrefix:
+    def get_executable_prefix(self, artifact_prefix: str) -> str:
         return artifact_prefix
 
-    def get_library_prefix(self, artifact_prefix: ArtifactPrefix) -> ArtifactPrefix:
-        return ArtifactPrefix(f'{artifact_prefix.scope}:lib{artifact_prefix.prefix}')
+    def get_library_prefix(self, artifact_prefix: str) -> str:
+        return f'lib{artifact_prefix}'
 
 
 class GccCompilingStrategy(ICompilingStrategy):

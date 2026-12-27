@@ -63,7 +63,13 @@ def write_artifact_manifest(file_system: FileSystem, manifest_path: str, artifac
 def read_artifact_manifest(file_system: FileSystem, package_path: str) -> ArtifactManifest:
     with file_system.open_tarfile(package_path, 'r:gz') as archive:
         with archive.extractfile(manifest_file_name) as f:
-            data = pickle.load(f)
+            try:
+                data = pickle.load(f)
+            except (AttributeError, ImportError) as exception:
+                # The manifest refers to classes that no longer exist.
+                raise InvalidManifestFileError(
+                    f"The package '{package_path}' was created by an incompatible praline version -- deploy it again"
+                ) from exception
             if isinstance(data, ArtifactManifest):
                 return data
             else:

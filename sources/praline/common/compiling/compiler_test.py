@@ -1,4 +1,4 @@
-from praline.common import (Architecture, ArtifactManifest, ArtifactPrefix, ArtifactType, ArtifactVersion,
+from praline.common import (Architecture, ArtifactManifest, ArtifactType, ArtifactVersion,
                             CompilerType, ExportedSymbols, BuildMode, Platform)
 from praline.common.compiling.compiler import ICompilingStrategy, IYieldDescriptor, Compiler
 from praline.common.file_system import join
@@ -23,10 +23,10 @@ class YieldDescriptorMock(IYieldDescriptor):
     def get_library_interface(self, artifact_identifier: str) -> str:
         return artifact_identifier + '.lib'
 
-    def get_executable_prefix(self, artifact_prefix: ArtifactPrefix) -> ArtifactPrefix:
+    def get_executable_prefix(self, artifact_prefix: str) -> str:
         return artifact_prefix
 
-    def get_library_prefix(self, artifact_prefix: ArtifactPrefix) -> ArtifactPrefix:
+    def get_library_prefix(self, artifact_prefix: str) -> str:
         return artifact_prefix
 
 
@@ -98,8 +98,6 @@ class CompilerTest(TestCase):
             compiler=CompilerType.msvc,
             exported_symbols=ExportedSymbols.explicit,
             artifact_type=ArtifactType.library,
-            main_service=None,
-            test_service=None,
             dependencies=[]
         )
 

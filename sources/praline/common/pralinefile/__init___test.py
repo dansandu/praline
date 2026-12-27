@@ -1,6 +1,6 @@
 from praline.common import (
     Architecture, ArtifactVersion, ArtifactType, CompilerType, DependencyScope, DependencyVersion, ExportedSymbols, 
-    BuildMode, Platform, PluginScope, ServiceConfiguration, ArtifactPrefix
+    BuildMode, Platform, PluginScope
 )
 from praline.common.pralinefile import read_pralinefile
 from praline.common.testing.file_system_mock import FileSystemMock 
@@ -34,16 +34,6 @@ class PralinefileTest(TestCase):
             'compilers': list(CompilerType),
             'exported_symbols': ExportedSymbols.explicit,
             'artifact_type': ArtifactType.library,
-            'main_service': ServiceConfiguration(
-                executable_to_run=ArtifactPrefix('dansandu-service_runner'),
-                library_to_load=None,
-                service_name=None,
-            ),
-            'test_service': ServiceConfiguration(
-                executable_to_run=ArtifactPrefix('dansandu-service_runner'),
-                library_to_load=None,
-                service_name='dansandu-radiance-run_tests',
-            ),
             'dependencies': [
                 {
                     'organization': 'dansandu',
@@ -73,14 +63,6 @@ class PralinefileTest(TestCase):
                     compilers: [gcc, clang]
                     exported_symbols: all
                     artifact_type: executable
-                    main_service:
-                        executable_to_run: org-art
-                        library_to_load: org-art
-                        service_name: the-main-service
-                    test_service:
-                        executable_to_run: org-art
-                        library_to_load: org-art
-                        service_name: the-test-service
                     dependencies:
                     - organization: org
                       artifact: art
@@ -103,16 +85,6 @@ class PralinefileTest(TestCase):
             'compilers': [CompilerType.gcc, CompilerType.clang],
             'exported_symbols': ExportedSymbols.all,
             'artifact_type': ArtifactType.executable,
-            'main_service': ServiceConfiguration(
-                executable_to_run=ArtifactPrefix('org-art'),
-                library_to_load=ArtifactPrefix('org-art'),
-                service_name='the-main-service',
-            ),
-            'test_service': ServiceConfiguration(
-                executable_to_run=ArtifactPrefix('org-art'),
-                library_to_load=ArtifactPrefix('org-art'),
-                service_name='the-test-service',
-            ),
             'dependencies': [
                 {
                     'organization': 'org',

@@ -41,8 +41,6 @@ class PullDependenciesTest(TestCase):
             compiler=CompilerType.gcc,
             exported_symbols=ExportedSymbols.explicit,
             artifact_type=ArtifactType.library,
-            main_service=None,
-            test_service=None,
             dependencies=[],
             plugins=(ArtifactPlugin('test.py', PluginScope.public), ArtifactPlugin('own.py', PluginScope.private))
         )
