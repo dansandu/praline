@@ -21,12 +21,10 @@ class StageRegistryTest(TestCase):
             'link_test_library', 
             'load_clang_format', 
             'load_project_files',
-            'load_test_service',
             'main',
             'package', 
             'pull_dependencies', 
             'setup_project', 
-            'test', 
             'verify_release_commits',
         }
 
@@ -36,8 +34,8 @@ class StageRegistryTest(TestCase):
 
         self.assertEqual(actual_stages, expected_stages)
 
-    def test_pipeline_without_test_stage(self):
-        stages = {name: stage for name, stage in get_stages().items() if name != 'test'}
+    def test_pipeline_without_plugins(self):
+        stages = get_stages()
 
         for target_stage in ['main', 'deploy', 'link_test_library']:
             with self.subTest(target_stage=target_stage):

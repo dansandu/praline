@@ -56,10 +56,6 @@ class ReleaseException(DirectUserMessageException):
     pass
 
 
-class ServiceConfigurationException(DirectUserMessageException):
-    pass
-
-
 class PullDependenciesNoConnectionException(DirectUserMessageException):
     pass
 
@@ -90,10 +86,6 @@ class MainProcessExecutionException(ProcessExecutionException, DirectUserMessage
     def __init__(self, status: int, stdout: bytes, stderror: bytes):
         super().__init__(status, stdout, stderror)
 
-
-class TestProcessExecutionException(ProcessExecutionException, DirectUserMessageException):
-    def __init__(self, status: int, stdout: bytes, stderror: bytes):
-        super().__init__(status, stdout, stderror)
 
 class PreprocessingException(ProcessExecutionException, DirectUserMessageException):
     def __init__(self, status: int, stderror: bytes):
