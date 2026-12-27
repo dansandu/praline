@@ -2,7 +2,7 @@ from praline.client.project.pipeline.file_cache import FileCache
 from praline.common.testing.file_system_mock import FileSystemMock
 from unittest import TestCase
 
-import pickle
+import json
 from os.path import join
 
 
@@ -21,7 +21,7 @@ class CacheTest(TestCase):
     def test_key_retrieval_with_existing_cache(self):
         directory   = 'my'
         file_path   = join(directory, 'cache')
-        data        = pickle.dumps({'myKey': 38}, protocol=pickle.HIGHEST_PROTOCOL)
+        data        = json.dumps({'myKey': 38}).encode()
         file_system = FileSystemMock(
             directories={
                 directory
@@ -53,7 +53,7 @@ class CacheTest(TestCase):
     def test_key_adding_with_existing_cache(self):
         directory   = 'my'
         file_path   = join('my', 'cache')
-        data        = pickle.dumps({'someKey': 'someValue'}, protocol=pickle.HIGHEST_PROTOCOL)
+        data        = json.dumps({'someKey': 'someValue'}).encode()
         file_system = FileSystemMock(
             directories={
                 directory
@@ -75,7 +75,7 @@ class CacheTest(TestCase):
     def test_key_update_with_existing_cache(self):
         directory   = 'my'
         file_path   = join(directory, 'cache')
-        data        = pickle.dumps({'car': 'red'}, protocol=pickle.HIGHEST_PROTOCOL)
+        data        = json.dumps({'car': 'red'}).encode()
         file_system = FileSystemMock(
             directories={
                 directory
@@ -95,7 +95,7 @@ class CacheTest(TestCase):
     def test_key_retrieval_with_default(self):
         directory   = 'my'
         file_path   = join(directory, 'cache')
-        data        = pickle.dumps({'bike': 'green'}, protocol=pickle.HIGHEST_PROTOCOL)
+        data        = json.dumps({'bike': 'green'}).encode()
         file_system = FileSystemMock(
             directories={
                 directory
@@ -124,6 +124,30 @@ class CacheTest(TestCase):
             with FileCache(file_system, file_path, active=True) as cache:
                 self.assertEqual(cache.get('whale'), 'blue')
                 self.assertEqual(cache.get('dog'), 'grey')
+
+    def test_invalid_cache_is_ignored(self):
+        file_path = join('my', 'cache')
+
+        for contents in [b'', b'{"key": ', b'\x80\x04\x95', b'[]']:
+            with self.subTest(contents=contents):
+                file_system = FileSystemMock(directories={'my'}, files={file_path: contents})
+
+                with self.assertLogs('praline.client.project.pipeline.file_cache', 'WARNING'):
+                    with FileCache(file_system, file_path, active=True) as cache:
+                        self.assertIsNone(cache.get('key'))
+                        cache['key'] = 'value'
+
+                self.assertEqual(json.loads(file_system.files[file_path]), {'key': 'value'})
+
+    def test_unsupported_value_preserves_the_file(self):
+        file_path   = join('my', 'cache')
+        file_system = FileSystemMock(directories={'my'}, files={file_path: b'{"key": "value"}'})
+
+        with self.assertRaises(TypeError):
+            with FileCache(file_system, file_path, active=True) as cache:
+                cache['key'] = {1, 2}
+
+        self.assertEqual(file_system.files[file_path], b'{"key": "value"}')
 
     def test_non_active_cache(self):
         file_path   = join('my', 'cache')

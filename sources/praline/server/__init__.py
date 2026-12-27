@@ -1,15 +1,12 @@
 from flask import Flask, send_from_directory, request, Response, jsonify
-from praline.common import ArtifactManifest
 from praline.common.configuration import read_configuration
 from praline.common.file_system import FileSystem, join
 from praline.common.hashing import hash_archive
 from praline.common.logging_configuration import configure_logging
+from praline.common.manifest_serialization import InvalidArtifactManifestException, artifact_manifest_from_dictionary
 from praline.common.package import PackageError, get_package_dependencies_recursively, get_packages_from_directory
 from typing import Dict
 from werkzeug.exceptions import HTTPException
-
-import pickle
-import base64
 
 
 def text_response(message: str, status: int) -> Response:
@@ -71,9 +68,12 @@ def create_app() -> Flask:
     def solve_dependencies() -> Dict[str, str]:
         file_system.create_directory_if_missing(repository_path)
         payload = request.get_json()
-        artifact_manifest = pickle.loads(base64.b32decode(payload['artifact_manifest'].encode()))
-        if not isinstance(artifact_manifest, ArtifactManifest):
-            return text_response("invalid package manifest", 400)
+        try:
+            artifact_manifest = artifact_manifest_from_dictionary(
+                payload.get('artifact_manifest') if isinstance(payload, dict) else None)
+        except InvalidArtifactManifestException as exception:
+            return text_response(
+                f"the manifest is invalid or incompatible with the praline version of the server -- {exception}", 400)
 
         dependencies = get_package_dependencies_recursively(file_system, artifact_manifest, repository_path)
         dependencies_with_hashes = {d: hash_archive(file_system, join(repository_path, d)) for d in dependencies}

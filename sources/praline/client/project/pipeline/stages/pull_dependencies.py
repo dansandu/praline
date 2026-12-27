@@ -67,6 +67,8 @@ def pull_dependencies(arguments: StageArguments):
             package_path = join(project_structure.external_packages_root, package)
 
             if item.delta_type == DeltaType.Added:
+                # Files can be left from a previous version of the package if the cache was lost.
+                clean_up_package(file_system, package_path, external_root)
                 remote_proxy.pull_package(package_path)
                 contents = unpack(file_system, package_path, external_root)
                 extend_externals(package_path, contents)

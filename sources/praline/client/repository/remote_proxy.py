@@ -1,11 +1,10 @@
 from praline.common import ArtifactManifest
 from praline.common.exception import RemoteRepositoryException
 from praline.common.file_system import basename, FileSystem
+from praline.common.manifest_serialization import artifact_manifest_to_dictionary
 from typing import Dict, List
 
-import pickle
 import requests
-import base64
 
 
 def raise_remote_repository_exception(response: requests.Response) -> None:
@@ -50,8 +49,7 @@ class RemoteProxy:
             raise_remote_repository_exception(response)
 
     def solve_dependencies(self, artifact_manifest: ArtifactManifest) -> Dict[str, str]:
-        blob = base64.b32encode(pickle.dumps(artifact_manifest)).decode()
-        payload = { 'artifact_manifest': blob }
+        payload = {'artifact_manifest': artifact_manifest_to_dictionary(artifact_manifest)}
         response = requests.get(f'{self.remote_repository}/solve-dependencies', json=payload)
         if response.status_code != 200:
             raise_remote_repository_exception(response)
