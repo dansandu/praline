@@ -1,7 +1,6 @@
 from praline.client.project.pipeline.stage_definition import StageArguments, stage
 from praline.common import (
-    ArtifactType, executable_source_file_name, source_file_extension, farseer_file_extension,
-    header_file_extension,
+    ArtifactType, executable_source_file_name, source_file_extension, header_file_extension,
 )
 from praline.common.file_system import basename, join
 
@@ -20,8 +19,8 @@ int main(const int, const char* const* const)
 @stage(
     requirements=['project_directories'], 
     output=[
-        'main_resources', 'main_headers', 'main_sources', 'main_farseer_sources', 'main_executable_source',
-        'test_resources', 'test_headers', 'test_sources', 'test_farseer_sources', 'test_executable_source',
+        'main_resources', 'main_headers', 'main_sources', 'main_executable_source',
+        'test_resources', 'test_headers', 'test_sources', 'test_executable_source',
     ]
 )
 def load_project_files(arguments: StageArguments):
@@ -39,11 +38,6 @@ def load_project_files(arguments: StageArguments):
     resources['main_sources'] = [
         f for f in file_system.files_in_directory(project_structure.main_sources_domain_root) 
             if f.endswith(source_file_extension) and basename(f) != executable_source_file_name
-    ]
-
-    resources['main_farseer_sources'] = [
-        f for f in file_system.files_in_directory(project_structure.main_sources_domain_root) 
-            if f.endswith(farseer_file_extension)
     ]
 
     if arguments.artifact_manifest.artifact_type == ArtifactType.executable:
@@ -64,11 +58,6 @@ def load_project_files(arguments: StageArguments):
     resources['test_sources'] = [
         f for f in file_system.files_in_directory(project_structure.test_sources_domain_root) 
             if f.endswith(source_file_extension) and basename(f) != executable_source_file_name
-    ]
-
-    resources['test_farseer_sources'] = [
-        f for f in file_system.files_in_directory(project_structure.test_sources_domain_root) 
-            if f.endswith(farseer_file_extension)
     ]
 
     test_executable_source = join(project_structure.test_sources_domain_root, executable_source_file_name)

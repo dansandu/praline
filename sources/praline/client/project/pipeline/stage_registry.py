@@ -6,8 +6,6 @@ from praline.client.project.pipeline.stages.compile_test_executable import compi
 from praline.client.project.pipeline.stages.compile_test_sources import compile_test_sources
 from praline.client.project.pipeline.stages.deploy import deploy
 from praline.client.project.pipeline.stages.format import format
-from praline.client.project.pipeline.stages.generate_main_farseer_cpp_sources import generate_main_farseer_cpp_sources
-from praline.client.project.pipeline.stages.generate_test_farseer_cpp_sources import generate_test_farseer_cpp_sources
 from praline.client.project.pipeline.stages.link_main_executable import link_main_executable
 from praline.client.project.pipeline.stages.link_main_library import link_main_library
 from praline.client.project.pipeline.stages.link_test_executable import link_test_executable
@@ -35,8 +33,6 @@ def get_stages() -> Dict[str, Stage]:
         compile_test_sources,
         deploy,
         format,
-        generate_main_farseer_cpp_sources,
-        generate_test_farseer_cpp_sources,
         link_main_executable,
         link_main_library,
         link_test_executable,

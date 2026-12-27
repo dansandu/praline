@@ -65,8 +65,8 @@ class LoadMainSourcesStageTest(TestCase):
                 'project_directories': True
             }, 
             constrained_output=[
-                'main_resources', 'main_headers', 'main_sources', 'main_farseer_sources', 'main_executable_source',
-                'test_resources', 'test_headers', 'test_sources', 'test_farseer_sources', 'test_executable_source',
+                'main_resources', 'main_headers', 'main_sources', 'main_executable_source',
+                'test_resources', 'test_headers', 'test_sources', 'test_executable_source',
             ]
         ) as resources:
             stage_arguments = StageArguments(
@@ -83,8 +83,6 @@ class LoadMainSourcesStageTest(TestCase):
 
         self.assertCountEqual(resources['main_sources'], [main_source_path('math.cpp')])
 
-        self.assertCountEqual(resources['main_farseer_sources'], [main_source_path('generated.seer')])
-
         self.assertCountEqual(resources['main_executable_source'], main_source_path(executable_source_file_name))
 
         self.assertCountEqual(resources['test_resources'], [test_resource_path('locale.rsx')])
@@ -92,8 +90,6 @@ class LoadMainSourcesStageTest(TestCase):
         self.assertCountEqual(resources['test_headers'], [test_source_path('common.hpp')])
 
         self.assertCountEqual(resources['test_sources'], [test_source_path('math.test.cpp')])
-
-        self.assertCountEqual(resources['test_farseer_sources'], [test_source_path('far.seer')])
 
         self.assertCountEqual(resources['test_executable_source'], test_source_path(executable_source_file_name))
 
@@ -134,8 +130,8 @@ class LoadMainSourcesStageTest(TestCase):
                 'project_directories': True
             }, 
             constrained_output=[
-                'main_resources', 'main_headers', 'main_sources', 'main_farseer_sources', 'main_executable_source',
-                'test_resources', 'test_headers', 'test_sources', 'test_farseer_sources', 'test_executable_source',
+                'main_resources', 'main_headers', 'main_sources', 'main_executable_source',
+                'test_resources', 'test_headers', 'test_sources', 'test_executable_source',
             ]
         ) as resources:
             stage_arguments = StageArguments(
@@ -152,8 +148,6 @@ class LoadMainSourcesStageTest(TestCase):
 
         self.assertCountEqual(resources['main_sources'], [])
 
-        self.assertCountEqual(resources['main_farseer_sources'], [])
-
         self.assertCountEqual(resources['main_executable_source'], main_source_path(executable_source_file_name))
 
         self.assertIn(main_source_path(executable_source_file_name), file_system.files)
@@ -167,7 +161,5 @@ class LoadMainSourcesStageTest(TestCase):
         self.assertCountEqual(resources['test_headers'], [])
 
         self.assertCountEqual(resources['test_sources'], [])
-
-        self.assertCountEqual(resources['test_farseer_sources'], [])
 
         self.assertIsNone(resources['test_executable_source'])

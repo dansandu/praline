@@ -15,8 +15,6 @@ class StageRegistryTest(TestCase):
             'compile_test_sources', 
             'deploy', 
             'format', 
-            'generate_main_farseer_cpp_sources',
-            'generate_test_farseer_cpp_sources',
             'link_main_executable', 
             'link_main_library', 
             'link_test_executable',
@@ -38,10 +36,8 @@ class StageRegistryTest(TestCase):
 
         self.assertEqual(actual_stages, expected_stages)
 
-    def test_pipeline_without_code_generation_and_test_stages(self):
-        removed_stages = ['generate_main_farseer_cpp_sources', 'generate_test_farseer_cpp_sources', 'test']
-
-        stages = {name: stage for name, stage in get_stages().items() if name not in removed_stages}
+    def test_pipeline_without_test_stage(self):
+        stages = {name: stage for name, stage in get_stages().items() if name != 'test'}
 
         for target_stage in ['main', 'deploy', 'link_test_library']:
             with self.subTest(target_stage=target_stage):
