@@ -1,4 +1,4 @@
-from praline.common import ArtifactPrefix, source_file_extension
+from praline.common import source_file_extension
 from praline.common.file_system import get_separator
 from abc import ABC, abstractmethod
 
@@ -21,10 +21,10 @@ class IYieldDescriptor(ABC):
         raise NotImplementedError()
 
     @abstractmethod
-    def get_executable_prefix(self, artifact_prefix: ArtifactPrefix) -> ArtifactPrefix:
+    def get_executable_prefix(self, artifact_prefix: str) -> str:
         raise NotImplementedError()
 
     @abstractmethod
-    def get_library_prefix(self, artifact_prefix: ArtifactPrefix) -> ArtifactPrefix:
+    def get_library_prefix(self, artifact_prefix: str) -> str:
         raise NotImplementedError()
 

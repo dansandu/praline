@@ -1,5 +1,5 @@
 from praline.common import (
-    Architecture, ArtifactManifest, ArtifactPrefix, ExportedSymbols, BuildMode, Platform,
+    Architecture, ArtifactManifest, ExportedSymbols, BuildMode, Platform,
     get_project_building_macro, get_project_export_macro
 )
 from praline.common.project_structure import ProjectStructure
@@ -53,10 +53,10 @@ class BaseMsvcYieldDescriptor(IYieldDescriptor):
     def get_library_interface(self, artifact_identifier: str) -> str:
         return artifact_identifier + '.lib'
 
-    def get_executable_prefix(self, artifact_prefix: ArtifactPrefix) -> ArtifactPrefix:
+    def get_executable_prefix(self, artifact_prefix: str) -> str:
         return artifact_prefix
 
-    def get_library_prefix(self, artifact_prefix: ArtifactPrefix) -> ArtifactPrefix:
+    def get_library_prefix(self, artifact_prefix: str) -> str:
         return artifact_prefix
 
 

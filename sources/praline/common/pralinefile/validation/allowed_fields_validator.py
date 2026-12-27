@@ -12,8 +12,6 @@ allowed_fields = [
     'compilers',
     'exported_symbols',
     'artifact_type',
-    'main_service',
-    'test_service',
     'dependencies',
     'plugins'
 ]

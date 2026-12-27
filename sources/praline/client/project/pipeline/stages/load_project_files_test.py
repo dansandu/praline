@@ -22,8 +22,6 @@ class LoadMainSourcesStageTest(TestCase):
             compiler=CompilerType.gcc,
             exported_symbols=ExportedSymbols.explicit,
             artifact_type=ArtifactType.executable,
-            main_service=None,
-            test_service=None,
             dependencies=[]
         )
 
@@ -105,8 +103,6 @@ class LoadMainSourcesStageTest(TestCase):
             compiler=CompilerType.gcc,
             exported_symbols=ExportedSymbols.explicit,
             artifact_type=ArtifactType.executable,
-            main_service=None,
-            test_service=None,
             dependencies=[]
         )
 

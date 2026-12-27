@@ -1,4 +1,4 @@
-from praline.common import ArtifactDependency, ArtifactManifest, ArtifactPlugin, ServiceConfiguration
+from praline.common import ArtifactDependency, ArtifactManifest, ArtifactPlugin
 from praline.common.project_structure import ProjectStructure
 from praline.common.compiling.compiler import Compiler
 from praline.common.compiling.compiler_factory import instantiate_compiler
@@ -59,30 +59,6 @@ def get_compiler(
     if artifact_type == None:
         artifact_type = pralinefile['artifact_type']
 
-    main_service_executable_to_run = program_arguments['global']['main_service_executable_to_run']
-    if main_service_executable_to_run == None:
-        main_service_executable_to_run = pralinefile['main_service'].executable_to_run
-
-    main_service_library_to_load = program_arguments['global']['main_service_library_to_load']
-    if main_service_library_to_load == None:
-        main_service_library_to_load = pralinefile['main_service'].library_to_load
-
-    main_service_name = program_arguments['global']['main_service_name']
-    if main_service_name == None:
-        main_service_name = pralinefile['main_service'].service_name
-
-    test_service_executable_to_run = program_arguments['global']['test_service_executable_to_run']
-    if test_service_executable_to_run == None:
-        test_service_executable_to_run = pralinefile['test_service'].executable_to_run
-
-    test_service_library_to_load = program_arguments['global']['test_service_library_to_load']
-    if test_service_library_to_load == None:
-        test_service_library_to_load = pralinefile['test_service'].library_to_load
-
-    test_service_name = program_arguments['global']['test_service_name']
-    if test_service_name == None:
-        test_service_name = pralinefile['test_service'].service_name
-
     dependencies = []
     for dependency in pralinefile['dependencies']:
         dependencies.append(ArtifactDependency(**dependency))
@@ -97,16 +73,6 @@ def get_compiler(
         compiler=None,
         exported_symbols=exported_symbols,
         artifact_type=artifact_type,
-        main_service=ServiceConfiguration(
-            executable_to_run=main_service_executable_to_run, 
-            library_to_load=main_service_library_to_load, 
-            service_name=main_service_name
-        ),
-        test_service=ServiceConfiguration(
-            executable_to_run=test_service_executable_to_run, 
-            library_to_load=test_service_library_to_load, 
-            service_name=test_service_name
-        ),
         dependencies=dependencies,
         plugins=tuple(ArtifactPlugin(**plugin) for plugin in pralinefile['plugins'])
     )
