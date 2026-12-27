@@ -12,6 +12,7 @@ Increment plugin_interface_version when a change to this module, or to the resou
 existing plugins."""
 from praline.client.project.pipeline.stage_definition import StageArguments, stage
 from praline.common import ArtifactType, BuildMode, Platform
+from praline.common.artifact_files import find_executable, find_library
 from praline.common.exception import DirectUserMessageException, ProcessExecutionException
 from praline.common.file_system import (
     basename, directory_name, get_path_without_extension, is_subpath, join, relative_path
@@ -27,6 +28,8 @@ __all__ = [
     'StageArguments',
     'basename',
     'directory_name',
+    'find_executable',
+    'find_library',
     'get_path_without_extension',
     'is_subpath',
     'join',
