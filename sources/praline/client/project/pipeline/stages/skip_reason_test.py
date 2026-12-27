@@ -1,6 +1,5 @@
 from praline.client.project.pipeline.stage_definition import StageArguments
 from praline.client.project.pipeline.stage_registry import get_stages
-from praline.common import ServiceConfiguration
 
 from typing import Any
 from unittest import TestCase
@@ -23,16 +22,3 @@ class SkipReasonTest(TestCase):
             with self.subTest(stage=stage):
                 self.assertIsNone(self.get_skip_reason(stage, resource, value))
                 self.assertIn(reason, self.get_skip_reason(stage, resource, missing_value))
-
-    def test_test_stage(self):
-        for executable, library, name, reason in [
-            (None,    'a.so', 'service', 'executable is not set'),
-            ('a.out', None,   'service', 'library is not set'),
-            ('a.out', 'a.so', None,      'name is not set'),
-        ]:
-            with self.subTest(reason=reason):
-                self.assertIn(reason, self.get_skip_reason(
-                    'test', 'test_service', ServiceConfiguration(executable, library, name)))
-
-        self.assertIsNone(self.get_skip_reason(
-            'test', 'test_service', ServiceConfiguration('a.out', 'a.so', 'service')))

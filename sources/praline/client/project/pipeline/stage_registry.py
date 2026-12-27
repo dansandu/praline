@@ -12,12 +12,10 @@ from praline.client.project.pipeline.stages.link_test_executable import link_tes
 from praline.client.project.pipeline.stages.link_test_library import link_test_library
 from praline.client.project.pipeline.stages.load_clang_format import load_clang_format
 from praline.client.project.pipeline.stages.load_project_files import load_project_files
-from praline.client.project.pipeline.stages.load_test_service import load_test_service
 from praline.client.project.pipeline.stages.main import main
 from praline.client.project.pipeline.stages.package import package
 from praline.client.project.pipeline.stages.pull_dependencies import pull_dependencies
 from praline.client.project.pipeline.stages.setup_project import setup_project
-from praline.client.project.pipeline.stages.test import test
 from praline.client.project.pipeline.stages.verify_release_commits import verify_release_commits
 from praline.common.exception import StageNameConflictException
 
@@ -39,12 +37,10 @@ def get_stages() -> Dict[str, Stage]:
         link_test_library,
         load_clang_format,
         load_project_files,
-        load_test_service,
         main,
         package,
         pull_dependencies,
         setup_project,
-        test,
         verify_release_commits,
     ]
     stages = {}

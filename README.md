@@ -65,6 +65,7 @@ def check_headers(arguments: StageArguments):
 ```
 An exposed stage can be run as a command, such as `praline.py check_headers`. Any stage can require the resources supplied by other stages. The following resources can be supplied by any number of stages, including none, and each one must supply a list:
 - `checks_passed` is required by the `main` and `package` stages, so the stages that supply it run before the project is run or packaged.
+  A project without such stages is packaged without running any test.
 - `generated_main_headers`, `generated_main_sources`, `generated_test_headers` and `generated_test_sources` are compiled together with the sources of the project. The generated main headers are also packaged.
 
 Plugins must import praline functionality only from the `praline.plugin` module and cannot import other files of the artifact. If a new version of praline changes this interface in a way that breaks plugins, the packages containing them must be deployed again.
@@ -73,12 +74,17 @@ A plugin cannot define a stage with the same name as a stage of praline, of a de
 
 The stages defined by plugins are listed by `praline.py --help`. The help message doesn't pull the dependencies, so run `praline.py pull_dependencies` first to list their stages too. Plugins are executed whenever praline runs, even for the help message, so depend only on artifacts that you trust.
 
+Plugins can use the `find_library` and `find_executable` functions to run the artifacts that they need:
+```python
+runner = find_executable(arguments.compiler, 'my_organization', 'my_runner', arguments.resources['external_executables'])
+```
+
 ## Skipping stages
 
 ```bash
 praline.py --skip=test,format deploy
 ```
-The global `--skip` flag takes a comma-separated list of stages to skip and must be given before the command. The `format`, `test` and `verify_release_commits` stages can be skipped. The stages needed only by a skipped stage don't run either, so skipping `test` means that the tests are not even compiled, and skipping `format` means that `clang-format` is not needed. The stage given as the command cannot be skipped.
+The global `--skip` flag takes a comma-separated list of stages to skip and must be given before the command. The `format` and `verify_release_commits` stages can be skipped, together with the skippable stages defined by plugins, such as the `test` stage of a test framework. Skipping an unknown stage is an error, so `test` can be skipped only by projects that depend on a test framework. The stages needed only by a skipped stage don't run either, so skipping `test` means that the tests are not even compiled, and skipping `format` means that `clang-format` is not needed. The stage given as the command cannot be skipped.
 
 ## Releasing a version
 

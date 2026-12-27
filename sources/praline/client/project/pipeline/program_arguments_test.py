@@ -26,9 +26,9 @@ class ProgramArgumentsTest(TestCase):
         for arguments, command, help, skipped_stages in [
             (['package'],                                       'package', False, []),
             (['--build-mode', 'release', 'plugin', '--x', 'y'], 'plugin',  False, []),
-            (['--skip=test,plugin', 'deploy', '--overwrite'],   'deploy',  False, ['test']),
+            (['--skip=format,plugin', 'deploy', '--overwrite'], 'deploy',  False, ['format']),
             (['plugin', '--help'],                              'plugin',  True,  []),
-            (['test', '--arguments', '--help'],                 'test',    False, []),
+            (['main', '--arguments', '--help'],                 'main',    False, []),
         ]:
             with self.subTest(arguments=arguments):
                 preliminary_arguments = parse_preliminary(*arguments)
@@ -38,7 +38,7 @@ class ProgramArgumentsTest(TestCase):
                 self.assertEqual(preliminary_arguments.global_arguments['skipped_stages'], skipped_stages)
 
     def test_preliminary_arguments_match_program_arguments(self):
-        arguments = ['--build-mode=release', '--skip=test', '--compiler', 'gcc', 'package']
+        arguments = ['--build-mode=release', '--skip=format', '--compiler', 'gcc', 'package']
 
         global_arguments = parse(*arguments)['global']
         global_arguments.pop('running_stage')
@@ -46,15 +46,15 @@ class ProgramArgumentsTest(TestCase):
         self.assertEqual(parse_preliminary(*arguments).global_arguments, global_arguments)
 
     def test_invalid_preliminary_arguments(self):
-        for arguments in [[], ['--help'], ['-h', 'test'], ['--build-mode=fast', 'test'], ['--nonexistent', 'test'],
-                          ['--skip=setup_project', 'test']]:
+        for arguments in [[], ['--help'], ['-h', 'main'], ['--build-mode=fast', 'main'], ['--nonexistent', 'main'],
+                          ['--skip=setup_project', 'main']]:
             with self.subTest(arguments=arguments):
                 self.assertIsNone(parse_preliminary(*arguments))
 
     def test_help_message_with_plugins(self):
         stages = get_stages()
         stages['generate'] = replace(stages['setup_project'], name='generate', supplier='org-art')
-        stages['check']    = replace(stages['test'], name='check', supplier='org-art')
+        stages['check']    = replace(stages['main'], name='check', supplier='org-art')
 
         with patch('sys.argv', ['praline.py', '--help']), patch('sys.stdout', new_callable=StringIO) as output:
             self.assertRaises(SystemExit, get_program_arguments, stages, 'A notice.')
@@ -73,16 +73,17 @@ class ProgramArgumentsTest(TestCase):
 
     def test_skipped_stages(self):
         self.assertEqual(parse('package')['global']['skipped_stages'], [])
-        self.assertEqual(parse('--skip=test', 'package')['global']['skipped_stages'], ['test'])
-        self.assertEqual(parse('--skip=test,format', 'deploy')['global']['skipped_stages'], ['test', 'format'])
-        self.assertEqual(parse('--skip=test', '--skip=format', 'deploy')['global']['skipped_stages'],
-                         ['test', 'format'])
+        self.assertEqual(parse('--skip=format', 'package')['global']['skipped_stages'], ['format'])
+        self.assertEqual(parse('--skip=verify_release_commits,format', 'deploy')['global']['skipped_stages'],
+                         ['verify_release_commits', 'format'])
+        self.assertEqual(parse('--skip=verify_release_commits', '--skip=format', 'deploy')['global']['skipped_stages'],
+                         ['verify_release_commits', 'format'])
 
     def test_stages_that_cannot_be_skipped(self):
-        for names in ['compile_main_sources', 'nonexistent', 'test,nonexistent', 'test,', '']:
+        for names in ['compile_main_sources', 'nonexistent', 'format,nonexistent', 'format,', '']:
             with self.subTest(names=names), patch('sys.stderr', new_callable=StringIO) as error:
                 self.assertRaises(SystemExit, parse, f'--skip={names}', 'package')
-                self.assertIn('cannot be skipped (choose from format, test, verify_release_commits)', error.getvalue())
+                self.assertIn('cannot be skipped (choose from format, verify_release_commits)', error.getvalue())
 
     def test_packages_command_without_filters(self):
         arguments = parse('packages')
